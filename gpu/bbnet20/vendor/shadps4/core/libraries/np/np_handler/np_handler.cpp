@@ -205,7 +205,9 @@ void NpHandler::Initialize() {
         return;
     }
 
-    {
+    // bbport: through the server link (BB_SHADNET_LINK) the address is a UDP port: no TCP probe
+    // (it would say the server is offline); the link itself says whether the server answers.
+    if (!EmulatorSettings.IsShadNetLinkEnabled()) {
         const auto [host, port] = ParseServerAddress();
         const ShadNet::ProbeInfo probe = ShadNet::ProbeServer(host, port);
         if (probe.result == ShadNet::ProbeResult::Unreachable) {
