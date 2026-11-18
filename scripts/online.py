@@ -60,10 +60,20 @@ COMMUNITY_API_PORT = 18671
 SEAMLESSHUNT_HOSTS = ('play.seamlesshunt.com', '199.195.193.131')
 # Its servers, for the launcher's "Seamless Hunt" choice (online_server_kind "seamlesshunt"), as its
 # guide sets them up (install.seamlesshunt.com/bbport.html): shadNet, the WebAPI, the game server.
-SEAMLESSHUNT_SERVER = SHADNET_SERVER
 SEAMLESSHUNT_WEBAPI = WEBAPI_SERVER
 SEAMLESSHUNT_GAME = COMMUNITY_SERVER
 SEAMLESSHUNT_TOMBS = '/tomb_messenger/message_area'
+# Since BBSC 1.4.0 Seamless Hunt takes each game on its server link (gpu/bbnet20/shlink,
+# BB_SHADNET_LINK): its UDP port, the server's key as BBSC's launcher ships it, and its accounts,
+# made and signed in to over HTTPS (launcher/bbport_auth.py), which give the game a signed secret
+# for 30 days instead of a password.
+SEAMLESSHUNT_LINK = 'seamlesshunt.com:31314'
+SEAMLESSHUNT_SERVER = SEAMLESSHUNT_LINK
+SEAMLESSHUNT_KEY = 'e55f4f13d3845aa4eddeb0e12a9d143cb5f68af0a71e0dba111c688a1014c958'
+SEAMLESSHUNT_AUTH = 'https://seamlesshunt.com'
+# A secret starts with when it was issued (unix seconds, hex): a day before its 30 the launcher
+# asks for a new sign-in, so a game is not refused half way (BBSC's SECRET_DAYS).
+SEAMLESSHUNT_SECRET_DAYS = 29
 NOWHERE = 'http://127.0.0.1:9'
 
 
@@ -153,6 +163,23 @@ def account(settings, kind):
     return '', ''
 
 
+def seamlesshunt_account(settings):
+    """(account id, secret, name) of the Seamless Hunt sign-in, '' each without one."""
+    return (str(settings.get('seamlesshunt_id') or ''), str(settings.get('seamlesshunt_secret') or ''),
+            str(settings.get('seamlesshunt_name') or ''))
+
+
+def seamlesshunt_signed_in(settings, now=None):
+    """Whether the Seamless Hunt sign-in is there and still good for a day at least."""
+    account, secret, _name = seamlesshunt_account(settings)
+    try:
+        issued = int(secret[:8], 16)
+    except ValueError:
+        return False
+    return bool(account) and (time.time() if now is None else now) - issued < \
+        SEAMLESSHUNT_SECRET_DAYS * 24 * 3600
+
+
 def addresses(settings):
     """(shadNet server, WebAPI, game server) for the launcher's settings. A server without a port
     gets shadNet's 31313; an own server without an address is Seamless Hunt (the launcher does not
@@ -189,6 +216,11 @@ def environment(settings):
         'BB_COMMUNITY_SERVER': community,
         'BB_SEAMLESSHUNT_TOMBS': '1' if settings.get('online_seamlesshunt_tombs') else '0',
     }
+    if server_kind(settings) == 'seamlesshunt':
+        # The server link: the hello signs in with the account's id and secret.
+        account, secret, _name = seamlesshunt_account(settings)
+        env.update(BB_SHADNET_LINK='1', BB_SHADNET_SERVER_KEY=SEAMLESSHUNT_KEY,
+                   BB_SHADNET_NPID=account, BB_SHADNET_PASSWORD=secret)
     port = int(settings.get('online_p2p_port') or 0)
     if 0 < port < 65536:
         env['BB_P2P_PORT'] = str(port)
@@ -403,11 +435,15 @@ def shadnet_register(host, port, npid, password, email='', key='', timeout=6.0):
     return error == 0, REGISTER_ERRORS.get(error, f'code {error}') if error else ''
 
 
-def check(server, webapi, community, account=None):
+def check(server, webapi, community, account=None, accounts=''):
     """(name, address, ok, detail) for the game server, the shadNet server, its UDP port (detail:
     the public address it sees, or 'timeout'), its WebAPI, and with account (npid, password) the
-    sign-in (detail: an entry of LOGIN_ERRORS, or why it could not be tried)."""
+    sign-in (detail: an entry of LOGIN_ERRORS, or why it could not be tried). With `accounts` (a
+    server link's, as Seamless Hunt's: no TCP port, no STUN, the sign-in is the link's hello) the
+    game server, the account service and the WebAPI."""
     results = []
+    if accounts:
+        return check_link(community, webapi, accounts)
     try:
         game_url = community if (':20443' in community) else f"{community.rstrip('/')}:20443"
         req = urllib.request.Request(f'{game_url}/bb-eu/ss.info',
@@ -448,6 +484,44 @@ def check(server, webapi, community, account=None):
         except (OSError, ValueError) as error:
             results.append(('login', npid, False, str(error)))
     return results
+
+
+def check_link(community, webapi, accounts):
+    """check() for a server link: the game server, the account service (its HTTPS sign-in's
+    settings) and the WebAPI."""
+    results = [result for result in check_game_server(community)]
+    try:
+        req = urllib.request.Request(accounts.rstrip('/') + '/bb/auth/config',
+                                     headers={'User-Agent': 'bbport'})
+        with urllib.request.urlopen(req, timeout=6) as reply:
+            ok = b'"sign_in"' in reply.read(1024)
+        results.append(('accounts', accounts, ok, '' if ok else 'no accounts there'))
+    except (OSError, ValueError) as error:
+        results.append(('accounts', accounts, False, str(error)))
+    try:
+        req = urllib.request.Request(webapi.rstrip('/') + '/status',
+                                     headers={'User-Agent': 'Bloodborne/01.09'})
+        with urllib.request.urlopen(req, timeout=4) as reply:
+            ok = b'"ok":true' in reply.read(512).replace(b' ', b'')
+        results.append(('webapi', webapi, ok, '' if ok else 'not a shadNet server'))
+    except (OSError, ValueError) as error:
+        results.append(('webapi', webapi, False, str(error)))
+    return results
+
+
+def check_game_server(community):
+    """[(name, address, ok, detail)] for the game server (its ss.info)."""
+    try:
+        game_url = community if (':20443' in community) else f"{community.rstrip('/')}:20443"
+        req = urllib.request.Request(f'{game_url}/bb-eu/ss.info',
+                                     headers={'User-Agent': 'Bloodborne/01.09'})
+        with urllib.request.urlopen(req, timeout=6) as reply:
+            reply.read(64)
+        return [('game', community, True, '')]
+    except urllib.error.HTTPError:
+        return [('game', community, True, '')]  # the server answered
+    except (OSError, ValueError) as error:
+        return [('game', community, False, str(error))]
 
 
 # ---- The Hunter's Dream pool (BB_NET_BACKEND=thd, gpu/bbnet20/thd; bbhost's protocol) ------------

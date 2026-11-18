@@ -15,10 +15,19 @@ everyone needs the game at version 1.09 and the same pool.
 where Windows players join with BBSC's package for the Windows port.
 
 1. In the launcher's **Multiplayer → Online** tab, turn on **Play online** and choose **Seamless Hunt**: its
-   shadNet server, WebAPI and game server come with it.
-2. Type a name and a password under **Account** and press **Create** (once). The server wants an
-   email for each account; the launcher makes one from the name, as Seamless Hunt's own tool does.
+   server, WebAPI and game server come with it.
+2. Under **Seamless Hunt account**, press **Create** (once) for a new account, or **Sign in** with the
+   one you made in BBSC's launcher: a name and a password on seamlesshunt.com, sent there over
+   HTTPS only. The launcher keeps the sign-in (good for 30 days, then it asks again), never the
+   password. A new account shows its recovery code once: keep it, it is the only way back in
+   without the password.
 3. Turn on BBSC in the **Seamless co-op (BBSC)** group and press **Test** in the **Status** row.
+
+Since BBSC 1.4.0 the game reaches Seamless Hunt through its server link: one encrypted UDP
+connection to port 31314, which signs the player in and carries the online calls
+([gpu/bbnet20/shlink](../gpu/bbnet20/shlink/README.md)). The server lets in only its own BBSC release
+for now, and this port says honestly that it is another one, so it is refused until Seamless Hunt
+accepts it (issue #56).
 
 Its bloodstains and death visions crash the game with "Transaction failed", on Windows too: they
 are off by default, as in Seamless Hunt's package (**Bloodstains on Seamless Hunt** brings them

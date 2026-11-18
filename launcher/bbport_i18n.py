@@ -8,6 +8,26 @@ the launcher has no translation for it).
 import os
 
 EN = {
+    'Учётная запись Seamless Hunt':
+        'Seamless Hunt account',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        "Your name and password on seamlesshunt.com. The password isn't saved: the launcher keeps only the sign-in, which lasts 30 days",
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        'Not signed in: sign in to Seamless Hunt below',
+    'Учётные записи':
+        'Accounts',
+    'Вход истёк: войдите снова':
+        'The sign-in has expired: sign in again',
+    'Войти':
+        'Sign in',
+    'Имя учётной записи':
+        'Account name',
+    'Повторите пароль':
+        'Repeat the password',
+    'Пароли не совпадают':
+        "The passwords don't match",
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        "Save the recovery code: you need it if you forget your password, and it won't be shown again: {}",
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Keyboard movement: of two opposite keys, the one pressed last wins',
     'Проекты, на которых он основан': 'Projects it builds on',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -1057,6 +1077,26 @@ EN = {
 }
 
 PT_BR = {
+    'Учётная запись Seamless Hunt':
+        'Conta do Seamless Hunt',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        'Seu nome e senha em seamlesshunt.com. A senha não é salva: o launcher guarda só o login, que vale 30 dias',
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        'Não conectado: entre no Seamless Hunt abaixo',
+    'Учётные записи':
+        'Contas',
+    'Вход истёк: войдите снова':
+        'O login expirou: entre de novo',
+    'Войти':
+        'Entrar',
+    'Имя учётной записи':
+        'Nome da conta',
+    'Повторите пароль':
+        'Repita a senha',
+    'Пароли не совпадают':
+        'As senhas não coincidem',
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        'Guarde o código de recuperação: você vai precisar dele se esquecer a senha, e ele não será mostrado de novo: {}',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Movimento pelo teclado: de duas teclas opostas, vence a última pressionada',
     'Проекты, на которых он основан': 'Projetos em que se baseia',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -2165,6 +2205,26 @@ PT_BR = {
 
 # Spanish (Spain).
 ES = {
+    'Учётная запись Seamless Hunt':
+        'Cuenta de Seamless Hunt',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        'Tu nombre y contraseña en seamlesshunt.com. La contraseña no se guarda: el launcher solo conserva el inicio de sesión, que dura 30 días',
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        'Sin iniciar sesión: inicia sesión en Seamless Hunt abajo',
+    'Учётные записи':
+        'Cuentas',
+    'Вход истёк: войдите снова':
+        'El inicio de sesión ha caducado: vuelve a iniciar sesión',
+    'Войти':
+        'Iniciar sesión',
+    'Имя учётной записи':
+        'Nombre de la cuenta',
+    'Повторите пароль':
+        'Repite la contraseña',
+    'Пароли не совпадают':
+        'Las contraseñas no coinciden',
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        'Guarda el código de recuperación: lo necesitarás si olvidas la contraseña y no se volverá a mostrar: {}',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Movimiento con teclado: de dos teclas opuestas, gana la última pulsada',
     'Проекты, на которых он основан': 'Proyectos en los que se basa',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -3186,6 +3246,26 @@ ES = {
 
 # Italian.
 IT = {
+    'Учётная запись Seamless Hunt':
+        'Account Seamless Hunt',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        "Nome e password su seamlesshunt.com. La password non viene salvata: il launcher conserva solo l'accesso, che dura 30 giorni",
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        'Accesso non effettuato: accedi a Seamless Hunt qui sotto',
+    'Учётные записи':
+        'Account',
+    'Вход истёк: войдите снова':
+        "L'accesso è scaduto: accedi di nuovo",
+    'Войти':
+        'Accedi',
+    'Имя учётной записи':
+        "Nome dell'account",
+    'Повторите пароль':
+        'Ripeti la password',
+    'Пароли не совпадают':
+        'Le password non coincidono',
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        'Salva il codice di recupero: serve se dimentichi la password e non verrà più mostrato: {}',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': "Movimento da tastiera: di due tasti opposti vince l'ultimo premuto",
     'Проекты, на которых он основан': 'Progetti su cui si basa',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -4207,6 +4287,26 @@ IT = {
 
 # French.
 FR = {
+    'Учётная запись Seamless Hunt':
+        'Compte Seamless Hunt',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        "Votre nom et votre mot de passe sur seamlesshunt.com. Le mot de passe n'est pas enregistré : le lanceur garde seulement la connexion, valable 30 jours",
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        'Non connecté : connectez-vous à Seamless Hunt ci-dessous',
+    'Учётные записи':
+        'Comptes',
+    'Вход истёк: войдите снова':
+        'La connexion a expiré : reconnectez-vous',
+    'Войти':
+        'Se connecter',
+    'Имя учётной записи':
+        'Nom du compte',
+    'Повторите пароль':
+        'Répétez le mot de passe',
+    'Пароли не совпадают':
+        'Les mots de passe ne correspondent pas',
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        'Gardez le code de récupération : il sert si vous oubliez le mot de passe, et il ne sera plus affiché : {}',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Déplacement au clavier : de deux touches opposées, la dernière enfoncée l’emporte',
     'Проекты, на которых он основан': "Projets sur lesquels il s'appuie",
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -5228,6 +5328,26 @@ FR = {
 
 # German.
 DE = {
+    'Учётная запись Seamless Hunt':
+        'Seamless-Hunt-Konto',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        'Name und Passwort auf seamlesshunt.com. Das Passwort wird nicht gespeichert: Der Launcher behält nur die Anmeldung, die 30 Tage gilt',
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        'Nicht angemeldet: Melde dich unten bei Seamless Hunt an',
+    'Учётные записи':
+        'Konten',
+    'Вход истёк: войдите снова':
+        'Die Anmeldung ist abgelaufen: Melde dich erneut an',
+    'Войти':
+        'Anmelden',
+    'Имя учётной записи':
+        'Kontoname',
+    'Повторите пароль':
+        'Passwort wiederholen',
+    'Пароли не совпадают':
+        'Die Passwörter stimmen nicht überein',
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        'Speichere den Wiederherstellungscode: Du brauchst ihn, wenn du das Passwort vergisst, und er wird nicht noch einmal angezeigt: {}',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Tastaturbewegung: von zwei gegenüberliegenden Tasten gewinnt die zuletzt gedrückte',
     'Проекты, на которых он основан': 'Projekte, auf denen es aufbaut',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -6249,6 +6369,26 @@ DE = {
 
 # Simplified Chinese.
 ZH_CN = {
+    'Учётная запись Seamless Hunt':
+        'Seamless Hunt 账户',
+    'Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит только вход, он действует 30 дней':
+        'seamlesshunt.com 上的用户名和密码。密码不会保存：启动器只保留登录状态，有效期 30 天',
+    'Вход не выполнен: войдите в Seamless Hunt ниже':
+        '未登录：请在下方登录 Seamless Hunt',
+    'Учётные записи':
+        '账户',
+    'Вход истёк: войдите снова':
+        '登录已过期：请重新登录',
+    'Войти':
+        '登录',
+    'Имя учётной записи':
+        '账户名',
+    'Повторите пароль':
+        '再次输入密码',
+    'Пароли не совпадают':
+        '两次输入的密码不一致',
+    'Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет показан: {}':
+        '请保存恢复码：忘记密码时需要用到，且之后不会再显示：{}',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': '键盘移动：两个相反方向键同时按下时，以最后按下的为准',
     'Проекты, на которых он основан': '所基于的项目',
     'Сервер для своего кооператива и бесшовный призыв BBSC':

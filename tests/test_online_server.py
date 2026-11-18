@@ -97,12 +97,36 @@ class ServerChoiceTests(unittest.TestCase):
         settings = {'online_server_kind': 'seamlesshunt', 'online_server': '100.64.0.7',
                     'online_community': 'thehuntersdream.com', 'online_npid': 'me'}
         self.assertEqual(online.addresses(settings),
-                         ('play.seamlesshunt.com:31313', 'http://play.seamlesshunt.com:31315',
+                         ('seamlesshunt.com:31314', 'http://play.seamlesshunt.com:31315',
                           'http://play.seamlesshunt.com'))
         env = online.environment(settings)
         self.assertEqual((env['BB_SHADNET_SERVER'], env['BB_COMMUNITY_SERVER']),
-                         ('play.seamlesshunt.com:31313', 'http://play.seamlesshunt.com'))
+                         ('seamlesshunt.com:31314', 'http://play.seamlesshunt.com'))
         self.assertEqual(env['BB_SEAMLESSHUNT_TOMBS'], '0')
+
+    def test_seamless_hunt_goes_through_its_server_link(self):
+        # Since BBSC 1.4.0: the link's UDP port, its key, and the sign-in's id and secret instead of
+        # a typed name and password (issue #56).
+        settings = {'online_server_kind': 'seamlesshunt', 'online_npid': 'typed',
+                    'online_password': 'typed-password', 'seamlesshunt_id': 'u847cd475bed05e',
+                    'seamlesshunt_secret': '6900a1b2' + 'f' * 24, 'seamlesshunt_name': 'hunter'}
+        env = online.environment(settings)
+        self.assertEqual((env['BB_SHADNET_LINK'], env['BB_SHADNET_SERVER_KEY']),
+                         ('1', online.SEAMLESSHUNT_KEY))
+        self.assertEqual((env['BB_SHADNET_NPID'], env['BB_SHADNET_PASSWORD']),
+                         ('u847cd475bed05e', '6900a1b2' + 'f' * 24))
+        own = online.environment({'online_server_kind': 'own', 'online_server': '100.64.0.7'})
+        self.assertNotIn('BB_SHADNET_LINK', own)
+        self.assertNotIn('BB_SHADNET_SERVER_KEY', own)
+
+    def test_seamless_hunt_sign_in_holds_29_days(self):
+        issued = 0x6900a1b2
+        settings = {'seamlesshunt_id': 'u1', 'seamlesshunt_secret': f'{issued:08x}' + 'f' * 24}
+        self.assertTrue(online.seamlesshunt_signed_in(settings, now=issued + 28 * 86400))
+        self.assertFalse(online.seamlesshunt_signed_in(settings, now=issued + 29 * 86400 + 1))
+        self.assertFalse(online.seamlesshunt_signed_in({}, now=issued))
+        self.assertFalse(online.seamlesshunt_signed_in(
+            {'seamlesshunt_id': 'u1', 'seamlesshunt_secret': 'not-hex'}, now=issued))
 
     def test_environment(self):
         env = online.environment({

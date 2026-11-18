@@ -27,6 +27,7 @@ from bbport_assets import fsr411_problem
 from bbport_i18n import language, set_language, system_game_language, tr
 import bbport_cache
 import bbport_atlas_maps
+import bbport_auth
 import bbport_coop
 import bbport_shortcut
 import bbport_steam
@@ -293,6 +294,11 @@ DEFAULTS = {
     "thd_server": "",
     "thd_online_id": "",
     "thd_token": "",
+    # Seamless Hunt's account (scripts/online.py SEAMLESSHUNT_AUTH): the sign-in's id and signed
+    # secret (30 days) and the name; never the password.
+    "seamlesshunt_id": "",
+    "seamlesshunt_secret": "",
+    "seamlesshunt_name": "",
     # Seamless co-op (BBSC): on or off, and the options the player changed ({mod.json id: value}).
     "bbsc": True,
     "gestures_no_motion": False,  # the gestures menu without motion-control icons
@@ -2974,6 +2980,25 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.thd_cancel = False
         self.show_thd_account()
 
+        # Seamless Hunt: its own accounts since BBSC 1.4.0, a name and a password on seamlesshunt.com
+        # (bbport_auth.py); the launcher keeps the 30-day secret the sign-in gives, not the password.
+        self.sh_group = Adw.PreferencesGroup(
+            title=tr("Учётная запись Seamless Hunt"),
+            description=tr("Имя и пароль на seamlesshunt.com. Пароль не сохраняется: лаунчер хранит "
+                           "только вход, он действует 30 дней"))
+        self.sh_account_row = Adw.ActionRow()
+        self.sh_create_button = Gtk.Button(label=tr("Создать"), valign=Gtk.Align.CENTER)
+        self.sh_create_button.connect("clicked", lambda _b: self.ask_seamlesshunt_account(create=True))
+        self.sh_sign_button = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.sh_sign_button.connect("clicked", self.on_seamlesshunt_sign)
+        self.sh_account_row.add_suffix(self.sh_create_button)
+        self.sh_account_row.add_suffix(self.sh_sign_button)
+        self.sh_group.add(self.sh_account_row)
+        self.sh_id = s.get("seamlesshunt_id", "")
+        self.sh_secret = s.get("seamlesshunt_secret", "")
+        self.sh_name = s.get("seamlesshunt_name", "")
+        self.show_seamlesshunt_account()
+
         account = Adw.PreferencesGroup(
             title=tr("Учётная запись"),
             description=tr("Имя учётной записи shadNet, не email: создайте её кнопкой «Создать» "
@@ -3027,7 +3052,8 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.connection_group = connection
         # In the order they are needed: which server, its address, the account on it, seamless
         # co-op, then the connection's details and the title's choice screen.
-        for group in (coop, game, self.thd_group, account, seamless, connection, self.netchoice_group):
+        for group in (coop, game, self.thd_group, self.sh_group, account, seamless, connection,
+                      self.netchoice_group):
             page.add(group)
         self.server_kind_row.connect("notify::selected", lambda *_: self.show_server_kind())
         self.show_server_kind()
@@ -3053,6 +3079,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         """The Online tab's first row: off, no account, an account not checked yet, or the last
         connection test's sign-in with this account on this server."""
         thd = combo_value(self.server_kind_row) == "thd"
+        sh = combo_value(self.server_kind_row) == "seamlesshunt"
         npid = self.thd_id if thd else self.npid_row.get_text().strip()
         item = self.server_kind_row.get_selected_item()
         server = item.get_string() if item is not None else ""
@@ -3070,6 +3097,10 @@ class LauncherWindow(Adw.ApplicationWindow):
             icon, text = "dialog-warning-symbolic", tr("Вход не выполнен: войдите через Discord ниже")
         elif thd:
             icon, text = "object-select-symbolic", tr("Вы вошли как {}").format(npid)
+        elif sh and not self.seamlesshunt_signed_in():
+            icon, text = "dialog-warning-symbolic", tr("Вход не выполнен: войдите в Seamless Hunt ниже")
+        elif sh:
+            icon, text = "object-select-symbolic", tr("Вы вошли как {}").format(self.sh_name or self.sh_id)
         elif not npid:
             icon, text = "dialog-warning-symbolic", tr("Нет учётной записи: создайте её или введите свою ниже")
         elif checked and checked[4]:
@@ -3119,6 +3150,9 @@ class LauncherWindow(Adw.ApplicationWindow):
             "bbsc_options": self.bbsc_options_changed(),
             "thd_server": self.thd_server_row.get_text().strip(),
             "thd_online_id": self.thd_id,
+            "seamlesshunt_id": self.sh_id,
+            "seamlesshunt_secret": self.sh_secret,
+            "seamlesshunt_name": self.sh_name,
             "thd_token": self.thd_token,
         }
 
@@ -3164,11 +3198,13 @@ class LauncherWindow(Adw.ApplicationWindow):
             self.test_group.remove(row)
         self.test_rows = []
         self.test_group.set_visible(False)
-        self.register_row.set_visible(kind in ("own", "seamlesshunt"))
-        # The Hunter's Dream: its own account (the Discord sign-in), no shadNet one.
+        self.register_row.set_visible(kind == "own")
+        # The Hunter's Dream and Seamless Hunt: their own sign-ins (Discord's, seamlesshunt.com's),
+        # no typed shadNet account.
         thd = kind == "thd"
         self.thd_group.set_visible(thd)
-        self.account_group.set_visible(not thd)
+        self.sh_group.set_visible(kind == "seamlesshunt")
+        self.account_group.set_visible(kind == "own")
 
     def show_thd_account(self):
         link = getattr(self, "thd_link", None)
@@ -3247,6 +3283,118 @@ class LauncherWindow(Adw.ApplicationWindow):
             GLib.idle_add(done, name, token, "")
         threading.Thread(target=work, daemon=True).start()
 
+    def seamlesshunt_signed_in(self):
+        return online.seamlesshunt_signed_in({"seamlesshunt_id": self.sh_id,
+                                              "seamlesshunt_secret": self.sh_secret})
+
+    def show_seamlesshunt_account(self):
+        if self.seamlesshunt_signed_in():
+            self.sh_account_row.set_title(tr("Вы вошли как {}").format(
+                GLib.markup_escape_text(self.sh_name or self.sh_id)))
+            self.sh_account_row.set_subtitle("")
+            self.sh_sign_button.set_label(tr("Выйти"))
+        else:
+            self.sh_account_row.set_title(tr("Вход не выполнен"))
+            # A sign-in older than 29 days: the server would refuse it soon, so it is asked again.
+            self.sh_account_row.set_subtitle(tr("Вход истёк: войдите снова") if self.sh_id else "")
+            self.sh_sign_button.set_label(tr("Войти"))
+        self.sh_create_button.set_visible(not self.seamlesshunt_signed_in())
+        busy = "seamlesshunt" in getattr(self, "working", set())
+        self.sh_sign_button.set_sensitive(not busy)
+        self.sh_create_button.set_sensitive(not busy)
+        if self.online_page_built:
+            self.show_online_status()
+
+    def on_seamlesshunt_sign(self, _button):
+        if not self.seamlesshunt_signed_in():
+            self.ask_seamlesshunt_account(create=False)
+            return
+        # Signing out: the server is told (best effort), the launcher forgets the secret anyway.
+        account, secret = self.sh_id, self.sh_secret
+        threading.Thread(target=bbport_auth.sign_out, args=(online.SEAMLESSHUNT_AUTH, account, secret),
+                         daemon=True).start()
+        self.sh_id = self.sh_secret = self.sh_name = ""
+        self.store()
+        self.show_seamlesshunt_account()
+
+    def ask_seamlesshunt_account(self, create):
+        """A name and a password for seamlesshunt.com: a sign-in, or a new account (its password
+        twice). The password goes in one HTTPS request and is not kept."""
+        box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        name_row = Adw.EntryRow(title=tr("Имя учётной записи"), text=self.sh_name)
+        password_row = Adw.PasswordEntryRow(title=tr("Пароль"))
+        again_row = Adw.PasswordEntryRow(title=tr("Повторите пароль"))
+        box.append(name_row)
+        box.append(password_row)
+        if create:
+            box.append(again_row)
+        dialog_type = getattr(Adw, "AlertDialog", None)
+        heading = tr("Создать учётную запись") if create else "Seamless Hunt"
+        dialog = (dialog_type(heading=heading, body="seamlesshunt.com") if dialog_type is not None
+                  else Adw.MessageDialog(transient_for=self, heading=heading, body="seamlesshunt.com"))
+        dialog.set_extra_child(box)
+        dialog.add_response("cancel", tr("Отмена"))
+        dialog.add_response("ok", tr("Создать") if create else tr("Войти"))
+        dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("ok")
+
+        def on_response(_dialog, response):
+            if response != "ok":
+                return
+            name, password = name_row.get_text().strip(), password_row.get_text()
+            if create and password != again_row.get_text():
+                self.toasts.add_toast(Adw.Toast(title=tr("Пароли не совпадают")))
+                return
+            self.seamlesshunt_call(create, name, password)
+        dialog.connect("response", on_response)
+        if dialog_type is not None:
+            self.present_dialog(dialog)
+        else:
+            dialog.present()
+
+    def seamlesshunt_call(self, create, name, password):
+        self.working.add("seamlesshunt")
+        self.show_seamlesshunt_account()
+
+        def done(account, error):
+            def show():
+                self.work_done("seamlesshunt")
+                if error is not None:
+                    # bbport_auth's texts are English (BBSC's), with a number or a reason in some.
+                    text = error.text().format(*error.args[1:]) if len(error.args) > 1 else error.text()
+                    self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=6))
+                else:
+                    self.sh_id, self.sh_secret = account["id"], account["secret"]
+                    self.sh_name = account.get("name") or name
+                    self.store()
+                    self.toasts.add_toast(Adw.Toast(title=tr("Вход выполнен: {}").format(
+                        GLib.markup_escape_text(self.sh_name))))
+                    if account.get("recovery_code"):
+                        self.show_recovery_code(account["recovery_code"])
+                self.show_seamlesshunt_account()
+                return False
+            GLib.idle_add(show)
+        call = bbport_auth.sign_up if create else bbport_auth.sign_in
+        bbport_auth.run_thread(call, done, online.SEAMLESSHUNT_AUTH, name, password)
+
+    def show_recovery_code(self, code):
+        """A new account's recovery code, shown once: the only way back in without the password."""
+        body = tr("Сохраните код восстановления: он нужен, если забудете пароль, и больше не будет "
+                  "показан: {}").format(code)
+        dialog_type = getattr(Adw, "AlertDialog", None)
+        dialog = (dialog_type(heading="Seamless Hunt", body=body) if dialog_type is not None
+                  else Adw.MessageDialog(transient_for=self, heading="Seamless Hunt", body=body))
+        dialog.set_body_use_markup(False)
+        dialog.add_response("ok", "OK")
+        try:
+            self.get_clipboard().set(code)
+        except Exception:
+            pass
+        if dialog_type is not None:
+            self.present_dialog(dialog)
+        else:
+            dialog.present()
+
     def show_firewall_rows(self):
         port = int(self.p2p_port_row.get_value())
         for row, firewall, gateway in self.firewall_rows:
@@ -3265,7 +3413,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         names = {"game": tr("Игровой сервер"), "shadnet": tr("Сервер shadNet"),
                  "service": tr("Сервис кооператива"),
                  "stun": tr("UDP сервера shadNet (призывы)"), "webapi": "WebAPI",
-                 "login": tr("Вход в shadNet")}
+                 "login": tr("Вход в shadNet"), "accounts": tr("Учётные записи")}
         login_errors = {"wrong name or password": tr("неверное имя или пароль"),
                         "no such account": tr("такой учётной записи нет на этом сервере"),
                         "already signed in": tr("эта учётная запись уже в сети (игра запущена?)")}
@@ -3305,8 +3453,9 @@ class LauncherWindow(Adw.ApplicationWindow):
 
         def work():
             # The Hunter's Dream: its game server and its co-op service (the sign-in is Discord's).
-            results = (online.check_thd(thd_server)
-                       if kind == "thd"
+            results = (online.check_thd(thd_server) if kind == "thd"
+                       else online.check(server, webapi, community, accounts=online.SEAMLESSHUNT_AUTH)
+                       if kind == "seamlesshunt"
                        else online.check(server, webapi, community, account))
             GLib.idle_add(show, results)
         threading.Thread(target=work, daemon=True).start()
