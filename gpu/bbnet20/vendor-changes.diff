@@ -671,3 +671,59 @@ index 208ac31..3bae09d 100644
 +void PublishPresence();
 +
  } // namespace Libraries::Np::NpSignaling
+diff --git a/a/core/libraries/np/np_handler/np_handler.cpp b/b/core/libraries/np/np_handler/np_handler.cpp
+index 1730bdf6..bbb8edb8 100644
+--- a/a/core/libraries/np/np_handler/np_handler.cpp
++++ b/b/core/libraries/np/np_handler/np_handler.cpp
+@@ -21,6 +21,9 @@
+ #include "imgui/shadnet_notifications_layer.h"
+ #include "shadnet.pb.h"
+ #include "shadnet/server_probe.h"
++#include "shlink/server_link.h"
++#include <arpa/inet.h>
++#include <netdb.h>
+ 
+ namespace Libraries::Np {
+ 
+@@ -356,7 +359,40 @@ bool NpHandler::ConnectUser(s32 user_id, const std::string& host, u16 port, cons
+     // Seed the current Appear-Offline preference so the login packet carries it (the send
+     // is suppressed pre-auth; it just caches on the client).
+     client->SetAppearOffline(m_appear_offline.load());
+-    client->Start(host, port, npid, password, token);
++
++    // bbport: the Seamless Hunt server link (gpu/bbnet20/shlink, BB_SHADNET_LINK=1): the server's
++    // address is its link's UDP port. The link's hello signs the player in (the password is the
++    // account's secret), and the shadNet client's TCP connection goes to the Rpc bridge on
++    // 127.0.0.1, which carries it through the link to shadNet.
++    std::string client_host = host;
++    u16 client_port = port;
++    if (EmulatorSettings.IsShadNetLinkEnabled()) {
++        u32 link_addr = 0;
++        addrinfo hints{};
++        hints.ai_family = AF_INET;
++        hints.ai_socktype = SOCK_DGRAM;
++        addrinfo* found = nullptr;
++        if (getaddrinfo(host.c_str(), nullptr, &hints, &found) == 0 && found) {
++            link_addr = reinterpret_cast<sockaddr_in*>(found->ai_addr)->sin_addr.s_addr;
++            freeaddrinfo(found);
++        }
++        if (link_addr == 0) {
++            LOG_ERROR(NpHandler, "user_id={} no server link to {}:{}: the name does not resolve",
++                      user_id, host, port);
++            return false;
++        }
++        Net::SetServerLinkBuild(EmulatorSettings.GetShadNetLinkBuild());
++        Net::ConfigureServerLink(link_addr, htons(port), npid, password,
++                                 EmulatorSettings.GetShadNetServerKey());
++        client_port = Net::StartRpcBridge();
++        client_host = "127.0.0.1";
++        if (client_port == 0) {
++            return false;
++        }
++        LOG_INFO(NpHandler, "user_id={} signs in through the server link {}:{}", user_id, host,
++                 port);
++    }
++    client->Start(client_host, client_port, npid, password, token);
+ 
+     // Shared handling for an incompatible-protocol failure (version mismatch or
+     // corrupt/unparseable stream): tell the user and disable shadNet for this run,

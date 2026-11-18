@@ -21,6 +21,16 @@ public:
     void SetShadNetSessionDisabled(bool v) { shadnet_session_disabled.store(v); }
     std::string GetShadNetServer() const { return Text("BB_SHADNET_SERVER"); }
     std::string GetShadNetWebApiServer() const { return Text("BB_SHADNET_WEBAPI"); }
+    /// The Seamless Hunt server link (shlink/server_link.h): BB_SHADNET_SERVER is its UDP port.
+    bool IsShadNetLinkEnabled() const { return Flag("BB_SHADNET_LINK", false); }
+    /// The server's public key, 64 hex digits (none: trusted on first use).
+    std::string GetShadNetServerKey() const { return Text("BB_SHADNET_SERVER_KEY"); }
+    /// What the link's hello says this game is (build_fingerprint.h): this port, never a
+    /// Seamless Co-op release it is not, unless BB_SHADNET_LINK_BUILD says otherwise.
+    std::string GetShadNetLinkBuild() const {
+        const std::string build = Text("BB_SHADNET_LINK_BUILD");
+        return build.empty() ? std::string{"bb-build 1;version=bbport-linux;protocol=0"} : build;
+    }
     bool IsUPnPEnabled() const { return Flag("BB_UPNP", false); }
     /// shadPS4's disable_https: HTTPS requests the game makes go out as plain HTTP.
     bool IsForcedHttpsDisabled() const { return Flag("BB_DISABLE_HTTPS", false); }

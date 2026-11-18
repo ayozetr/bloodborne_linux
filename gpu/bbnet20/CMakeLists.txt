@@ -31,10 +31,14 @@ list(FILTER BBNET20_SOURCES EXCLUDE REGEX
 # shadPS4's UI (bbsc/bbsc_glue.cpp). Installed only for Bloodborne with BB_BBSC=1.
 file(GLOB BBNET20_BBSC_SOURCES CONFIGURE_DEPENDS bbsc/core/*.cpp bbsc/bbsc_glue.cpp)
 file(GLOB BBNET20_THD_SOURCES CONFIGURE_DEPENDS thd/*.cpp compat/common/*.cpp)
+# The Seamless Hunt server link (shlink/README.md): Yharnam Together's link format and crypto, its
+# Rpc bridge, and the port's link client. Used with BB_SHADNET_LINK=1.
+set(BBNET20_SHLINK_SOURCES shlink/link_client.cpp shlink/rpc_bridge.cpp shlink/coop/link_crypto.cpp)
 
 add_library(bbnet20 SHARED ${BBNET20_SOURCES} ${BBNET20_THD_SOURCES} ${BBNET20_BBSC_SOURCES}
+    ${BBNET20_SHLINK_SOURCES}
     "${SHADNET_PROTO_OUT20}/shadnet.pb.cc" bbnet_glue.cpp)
-target_include_directories(bbnet20 PRIVATE include bbsc compat . .. ../shim "${BBNET_VENDOR}"
+target_include_directories(bbnet20 PRIVATE include bbsc compat . shlink .. ../shim "${BBNET_VENDOR}"
     "${BBNET_VENDOR}/shadnet" "${SHADNET_PROTO_OUT20}" ../third_party/imgui ../third_party/httplib)
 # The version the shadNet client reports to the server (BB_CLIENT_VERSION overrides it).
 target_compile_definitions(bbnet20 PRIVATE BOOST_ASIO_STANDALONE NDEBUG
@@ -64,3 +68,11 @@ else()
     target_link_libraries(bbnet20 PRIVATE bbgpu)
 endif()
 target_include_directories(bbnet20 PRIVATE "${MINIUPNPC_INCLUDE}")
+
+# shlink-probe (shlink/link_probe.cpp): signs in through a server's link and reads shadNet's first
+# packet through the Rpc tunnel, without the game. A developer's tool, built on request.
+if (NOT WIN32)
+    add_executable(shlink-probe EXCLUDE_FROM_ALL shlink/link_probe.cpp ${BBNET20_SHLINK_SOURCES})
+    target_include_directories(shlink-probe PRIVATE shlink .. ../shim)
+    target_link_libraries(shlink-probe PRIVATE fmt::fmt)
+endif()
