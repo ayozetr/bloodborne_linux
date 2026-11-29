@@ -131,11 +131,14 @@ int runtime_map_menu_state(BbMapMenu *out) {
      * never taken for a shown one (BB_ATLAS_DEBUG=1 log, 2026-10-19). */
     out->supported=1;out->top_level=(shown==2 || shown==0) && status==1;out->selected=shape[1];return 1;
 }
-int runtime_map_location(BbMapLocation *out) {
+/* The player's character in an area (the world's +0x60, its transform and block as
+ * runtime_map_location reads them), from any image of 1.09: the frame rate's menu cap
+ * (gpu/shim/bbport_frame_rate.cpp) asks without Hunter's Atlas, which binds the reader above. */
+static int location_at(uintptr_t slot,BbMapLocation *out) {
     if (!out) return 0;
     memset(out,0,sizeof(*out));
-    if (!world_slot) return 0;
-    uintptr_t world=pointer(world_slot),chr=pointer(world ? world+0x60 : 0);
+    if (!slot) return 0;
+    uintptr_t world=pointer(slot),chr=pointer(world ? world+0x60 : 0);
     uintptr_t modules=pointer(chr ? chr+0x3b0 : 0);
     uintptr_t transform=pointer(modules ? modules+0x68 : 0);
     float v[3],yaw;uint32_t block;
@@ -149,4 +152,11 @@ int runtime_map_location(BbMapLocation *out) {
         fabsf(v[0])>20000 || fabsf(v[1])>20000 || fabsf(v[2])>20000) return 0;
     out->x=v[0];out->y=v[1];out->z=v[2];out->yaw=yaw;out->block=block;out->valid=1;
     return 1;
+}
+int runtime_map_location(BbMapLocation *out) {
+    return location_at(world_slot,out);
+}
+int runtime_map_player_in_world(uintptr_t image) {
+    BbMapLocation loc;
+    return image && location_at(image+0x553e878,&loc);
 }

@@ -24,6 +24,7 @@
 #include "render/vk_low_latency.h"
 #include "bbport_guest_code.h"
 #include "bbport_toggles.h"
+#include "../../src/runtime_map.h"
 
 #include <sys/mman.h>
 #include <unistd.h>
@@ -52,6 +53,11 @@ constexpr float Frame30 = 1.0f / 30.0f;
 /// at 480 all loads went through (4 of 4). The cap was 240 before.
 constexpr int MaxRate = 480;
 constexpr float ShortestFrame = 1.0f / MaxRate;
+/// The cap while no character is in the world: the title screen, character creation, loading
+/// screens. The same fault came there at 336-479 FPS on the Steam Deck's slower CPU (issue #27:
+/// every New Game within seconds of confirming the name); at 120 and 60, 6 of 6 went through.
+/// Nothing is gained there above it. BB_MENU_FPS_LIMIT=N: another cap (0: none).
+constexpr int MenuRate = 120;
 
 /// What the redirected instructions read, rewritten by FrameStep for each frame.
 struct alignas(64) Live {
@@ -72,12 +78,44 @@ Live* live = nullptr;
 float model_turn_base = 0.0f;         ///< the game's own model_turn (its constant, read at start)
 int base_rate = 0;               /// the launched mode's rate (with BB_FPS_LIMIT)
 std::atomic<int> live_limit{0};
+std::atomic<int> wanted_rate{MaxRate}; ///< base_rate, or the live limit (SetLimit)
+std::atomic<bool> menu_capped{false};  ///< no character in the world: at most menu_rate
+int menu_rate = MenuRate;
+
+/// The pacer's frame time for the wanted rate, under the menu cap when it holds.
+void ApplyRate() {
+    int rate = wanted_rate.load(std::memory_order_relaxed);
+    if (menu_capped.load(std::memory_order_relaxed) && menu_rate > 0) {
+        rate = std::min(rate, menu_rate);
+    }
+    live->shortest = 1.0f / float(rate);
+}
+
+/// Every 8 frames: whether a character is in the world, and the menu cap from that.
+void CheckMenuCap() {
+    static unsigned frame = 0;
+    if (menu_rate <= 0 || (frame++ & 7) != 0) {
+        return;
+    }
+    const bool capped = !runtime_map_player_in_world(image_base);
+    if (capped == menu_capped.load(std::memory_order_relaxed)) {
+        return;
+    }
+    menu_capped.store(capped, std::memory_order_relaxed);
+    ApplyRate();
+    if (wanted_rate.load(std::memory_order_relaxed) > menu_rate) {
+        std::printf(capped ? "Frame rate: no character in the world: at most %d FPS\n"
+                           : "Frame rate: a character in the world: %d FPS\n",
+                    capped ? menu_rate : wanted_rate.load(std::memory_order_relaxed));
+    }
+}
 
 /// The pacer at the main loop's step (rdi: it): this frame's values.
 void PS4_SYSV_ABI FrameStep(u64 pacer) {
     // Low latency (NVIDIA Reflex, AMD Anti-Lag 2): the driver's sleep before the frame's
     // simulation.
     Vulkan::LowLatency::Get().GameFrameStart();
+    CheckMenuCap();
     const float measured = *reinterpret_cast<const float*>(pacer + 0x264);
     float dt = std::clamp(std::isfinite(measured) ? measured : Frame30, live->shortest, Frame30);
     // BB_FRAME_DT_SMOOTH=a (diagnostics, 0 < a < 1): the step follows the measured frame time by
@@ -429,8 +467,14 @@ void PatchImage(unsigned char* image, std::uint64_t) {
     if (const char* limit = bb_env("BB_FPS_LIMIT"); limit && std::atoi(limit) > 0) {
         rate = std::min(rate, std::clamp(std::atoi(limit), 30, MaxRate));
     }
-    live->shortest = 1.0f / float(rate);
     base_rate = rate;
+    wanted_rate.store(rate, std::memory_order_relaxed);
+    if (const char* cap = bb_env("BB_MENU_FPS_LIMIT"); cap && *cap) {
+        menu_rate = std::atoi(cap) > 0 ? std::clamp(std::atoi(cap), 30, MaxRate) : 0;
+    }
+    // From the first frame: the game starts on its title screen, without a character.
+    menu_capped.store(menu_rate > 0, std::memory_order_relaxed);
+    ApplyRate();
     // The core first: without all three the game keeps its own frame rate.
     if (!(HookPacerMode() && HookPacerLate() && HookStep())) {
         std::printf("Frame rate: the game's frame pacer is not the expected code: 30 FPS\n");
@@ -456,12 +500,15 @@ void PatchImage(unsigned char* image, std::uint64_t) {
     }
     mprotect(stub_page, StubPageSize, PROT_READ | PROT_EXEC);
     std::printf("Frame rate: particle time %s\n", effects ? "whole 60 Hz steps" : "per-frame fallback");
+    if (menu_rate > 0 && base_rate > menu_rate) {
+        std::printf("Frame rate: at most %d FPS while no character is in the world\n", menu_rate);
+    }
     std::printf("Frame rate: the model preview turns %.5f rad per stick unit per 30 FPS frame\n",
                 model_turn_base);
     std::printf("Frame rate: free (hooks, no patches): the game steps by each frame's time "
                 "(1/%.0f..1/30 s); %d fixed steps, %d of %zu per-frame values follow the frame's "
                 "time, the run's wall check %s, the cloth's stiffness %s\n",
-                1.0f / live->shortest, steps, redirected, std::size(Redirects),
+                float(base_rate), steps, redirected, std::size(Redirects),
                 run == 1 ? "by speed" : run == 2 ? "by speed (a Sprint Fix patch did it already)"
                                                  : "unchanged (not found)",
                 cloth ? "by solves per second" : "per frame (not found)");
@@ -476,7 +523,8 @@ void SetLimit(int fps) {
         return;
     }
     const int rate = fps > 0 ? std::clamp(fps, 30, MaxRate) : base_rate;
-    live->shortest = 1.0f / float(rate);
+    wanted_rate.store(rate, std::memory_order_relaxed);
+    ApplyRate();
     std::printf("Frame rate: limit %d FPS (live)\n", rate);
 }
 int Limit() {

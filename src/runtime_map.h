@@ -11,6 +11,8 @@ void runtime_map_bind(void *image, uint64_t size);
 /* bbport: reads `bytes` of the game's memory at `at` without faulting; 1 on success. */
 int runtime_map_read(uintptr_t at, void *out, uint64_t bytes);
 int runtime_map_location(BbMapLocation *out);
+/* bbport: whether the player's character is in an area (1.09's image at `image`; no bind needed). */
+int runtime_map_player_in_world(uintptr_t image);
 int runtime_map_menu_open(void);
 int runtime_map_menu_state(BbMapMenu *out);
 uint32_t runtime_map_confirm_button(void);

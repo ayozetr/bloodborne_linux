@@ -29,6 +29,7 @@ BB_ENV(BB_DMEM_MB, SETTING, "=N: the game's direct memory size in MiB (PS4: 5056
 BB_ENV(BB_EVDEV_TOUCHPAD, SETTING, "=0: no DualSense/DualShock touchpad through evdev")
 BB_ENV(BB_FPS, SETTING, "=uncap (default) / 90 / 60 / 30: the frame rate (the launcher's)")
 BB_ENV(BB_FPS_LIMIT, SETTING, "=N: frame rate limit (the launcher's)")
+BB_ENV(BB_MENU_FPS_LIMIT, TUNING, "=N (default 120, 0: none): frame rate cap while no character is in the world (title, character creation, loading screens)")
 BB_ENV(BB_FRAME_GEN, SETTING, "=fsr3 / dlss / fsr_amd (1: fsr3): frame generation")
 BB_ENV(BB_FRAME_GEN_MULTIPLIER, SETTING, "=2..4: frames shown per rendered one with frame generation")
 BB_ENV(BB_FRAME_STATS, SETTING, "set: frame statistics in the log every 5 s and slow frames (the launcher's statistics switch)")
