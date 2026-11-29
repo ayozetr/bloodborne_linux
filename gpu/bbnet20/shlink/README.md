@@ -24,6 +24,18 @@ own, since this port's P2P transport is shadPS4 0.20's. `BB_SHADNET_LINK=1` turn
 (`link_probe.cpp`) does the same without the game and reads shadNet's first packet through the
 tunnel.
 
+The peers' P2P goes through the link too (the Data kind): the P2P transport
+(`vendor/shadps4/core/net/p2p_transport.cpp`) sends every frame for a peer to the server, at the
+peer's virtual address (10.x.y.z:3658, what shadNet's rooms and signaling give for a linked game),
+and takes the frames the server hands on as if they came on its socket. shadNet hands them on only
+between the games of one party, which each game names in a hello on the link's Coop stream
+(`BB_SHADNET_PARTY=<name>:<secret>`): `coop_hello.h` writes that hello and reads the server's
+welcome in protobuf's wire format by hand (`tests/test_coop_hello.cpp` checks them against
+protoc's bytes for their `coop.proto`). Only a server with `Hosted=false` takes a party named so;
+a hosted one (Seamless Hunt's) takes only the party its team lobby gives, which is part of their
+co-op protocol, not ported yet. With `BB_SHADNET_PARTY` and `SHLINK_PROBE_PEER` (the other's online
+id) two `shlink-probe` runs join the party and send each other Data frames.
+
 Keep the copied files unchanged so a newer copy can replace them as they are; `server-link-test` checks them
 against the contract file (Noise_NK_25519_ChaChaPoly_BLAKE2b, with vectors made by Python's
 `cryptography`, not by this code).

@@ -6,6 +6,10 @@
 // cookie, the handshake, the welcome and the Rpc tunnel all work.
 //
 //   shlink-probe <host> <link port> <online id> <secret> [server key] [build]
+//
+// With BB_SHADNET_PARTY (the party's "<name>:<secret>") and SHLINK_PROBE_PEER (another probe's
+// online id, in the same party) it then joins the party and sends the other probe Data frames at
+// its virtual address until one of the other's comes back: the peers' path through the server.
 
 #include <chrono>
 #include <cstdio>
@@ -15,6 +19,9 @@
 #include <string_view>
 #include <thread>
 
+#include <atomic>
+#include <mutex>
+
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <sys/socket.h>
@@ -22,6 +29,7 @@
 #include <unistd.h>
 
 #include "common/logging/log.h"
+#include "net_link.h"
 #include "server_link.h"
 
 namespace Net = Libraries::Net;
@@ -32,6 +40,57 @@ void Observe(std::string_view event, std::string_view detail) {
     std::printf("link: %.*s %.*s\n", int(event.size()), event.data(), int(detail.size()),
                 detail.data());
     std::fflush(stdout);
+}
+
+std::mutex g_data_mutex;
+std::string g_data_text;
+std::atomic<u32> g_data_from{0};
+
+void OnData(u32 addr_nbo, u16, const u8* frame, u32 len) {
+    std::lock_guard lock(g_data_mutex);
+    if (g_data_text.empty()) {
+        g_data_text.assign(reinterpret_cast<const char*>(frame), len);
+        g_data_from.store(addr_nbo);
+    }
+}
+
+// The party and the Data frames (see the top): 0 when one of the peer's frames came.
+int DataProbe(const char* self, const char* peer) {
+    const auto joined_until = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+    while (!Net::ServerLinkPartyJoined() && std::chrono::steady_clock::now() < joined_until) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    if (!Net::ServerLinkPartyJoined()) {
+        std::printf("RESULT data: not in the party in 15 s\n");
+        return 1;
+    }
+    const auto at = Net::Link::VirtualAddressOf(peer);
+    std::printf("in the party; the peer %s is at %u.%u.%u.%u:%u\n", peer, at.ipv4 >> 24,
+                (at.ipv4 >> 16) & 0xFF, (at.ipv4 >> 8) & 0xFF, at.ipv4 & 0xFF, at.port);
+    const std::string text = std::string{"shlink-probe from "} + self;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    // Some frames on after the first came: the peer may still be waiting for one of ours.
+    int after = -1;
+    while (std::chrono::steady_clock::now() < until && after != 0) {
+        Net::ServerLinkSendData(htonl(at.ipv4), htons(at.port), text.data(),
+                                static_cast<u32>(text.size()));
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        std::lock_guard lock(g_data_mutex);
+        if (!g_data_text.empty()) {
+            after = after < 0 ? 10 : after - 1;
+        }
+    }
+    std::lock_guard lock(g_data_mutex);
+    if (g_data_text.empty()) {
+        std::printf("RESULT data: nothing from the peer in 20 s\n");
+        return 1;
+    }
+    const u32 from = ntohl(g_data_from.load());
+    const bool right = from == at.ipv4;
+    std::printf("RESULT data %s: \"%s\" from %u.%u.%u.%u\n", right ? "ok" : "from another address",
+                g_data_text.c_str(), from >> 24, (from >> 16) & 0xFF, (from >> 8) & 0xFF,
+                from & 0xFF);
+    return right ? 0 : 1;
 }
 
 bool ReadAll(int sock, unsigned char* out, size_t size) {
@@ -66,6 +125,7 @@ int main(int argc, char** argv) {
     const u16 port = static_cast<u16>(std::atoi(argv[2]));
 
     Net::SetServerLinkObserver(Observe);
+    Net::SetServerLinkDataSink(OnData);
     Net::SetServerLinkBuild(argc > 6 ? argv[6] : "bb-build 1;version=bbport-linux;protocol=0");
     Net::ConfigureServerLink(addr, htons(port), argv[3], argv[4], argc > 5 ? argv[5] : "");
 
@@ -117,8 +177,14 @@ int main(int argc, char** argv) {
     std::memcpy(&version, payload, sizeof(version));
     std::printf("RESULT ok: packet type %u (3: ServerInfo), shadNet protocol %u\n", header[0],
                 version);
+    if (header[0] != 3) {
+        close(sock);
+        return 1;
+    }
+    const char* peer = std::getenv("SHLINK_PROBE_PEER");
+    const int data = peer != nullptr && *peer != '\0' ? DataProbe(argv[3], peer) : 0;
     close(sock);
-    return header[0] == 3 ? 0 : 1;
+    return data;
 }
 
 // The GPU library's log (common/logging/log.h), for the link's lines without the GPU library.

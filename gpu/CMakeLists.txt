@@ -333,6 +333,11 @@ target_compile_options(server-link-test PRIVATE -UNDEBUG -Wall -Wextra -Werror
 target_include_directories(server-link-test PRIVATE . ../tests bbnet20/shlink)
 target_compile_definitions(server-link-test PRIVATE
     BLOODBORNE_SERVER_LINK_CONTRACTS="${CMAKE_CURRENT_SOURCE_DIR}/../tests/contracts/server_link_frames.txt")
+# The link's party hello (bbnet20/shlink/coop_hello.h): protobuf by hand against protoc's bytes.
+add_executable(coop-hello-test EXCLUDE_FROM_ALL ../tests/test_coop_hello.cpp)
+target_compile_options(coop-hello-test PRIVATE -UNDEBUG -Wall -Wextra -Werror
+    -Wno-missing-field-initializers)
+target_include_directories(coop-hello-test PRIVATE . ../tests bbnet20/shlink)
 add_executable(fx-init-clear-test EXCLUDE_FROM_ALL ../tests/test_fx_init_clear.cpp cp/cp_decoder.cpp)
 target_compile_options(fx-init-clear-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 target_include_directories(fx-init-clear-test PRIVATE . shim)

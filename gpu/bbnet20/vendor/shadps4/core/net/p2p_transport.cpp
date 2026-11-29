@@ -7,6 +7,7 @@
 
 #include "core/net/p2p_transport.h"
 #include "core/net/p2p_relay.h"
+#include "server_link.h" // bbport: the Seamless Hunt server link (gpu/bbnet20/shlink)
 
 #ifndef _WIN32
 #include <arpa/inet.h>
@@ -14,6 +15,32 @@
 #endif
 
 namespace Core::Net::P2P {
+
+// bbport: with the Seamless Hunt server link every frame for a peer goes through the server
+// (shlink/server_link.h); the frames that come from it go to the transport running now.
+namespace {
+constexpr size_t LinkInboxLimit = 4096;
+std::mutex g_link_transport_mutex;
+std::weak_ptr<Transport> g_link_transport;
+
+void FromServerLink(u32 addr_nbo, u16 port_nbo, const u8* frame, u32 len) {
+    std::shared_ptr<Transport> transport;
+    {
+        std::scoped_lock lock{g_link_transport_mutex};
+        transport = g_link_transport.lock();
+    }
+    if (!transport) {
+        return;
+    }
+    sockaddr_in from{};
+    from.sin_family = AF_INET;
+    from.sin_addr.s_addr = addr_nbo;
+    from.sin_port = port_nbo;
+    transport->ReceiveFromLink(
+        {frame, len},
+        Endpoint::FromSockaddr(reinterpret_cast<const sockaddr*>(&from), sizeof(from)));
+}
+} // namespace
 
 struct DatagramBinding {
     struct Packet {
@@ -153,6 +180,13 @@ std::shared_ptr<Transport> Transport::Create(int family, const Endpoint& bind_ad
     t->bound_port_ =
         Endpoint::FromSockaddr(reinterpret_cast<sockaddr*>(&actual), actual_len).Port();
     t->thread_ = std::thread([raw = t.get()] { raw->ThreadMain(); });
+    // bbport: the link may start after the transport (sign-in comes later): the sink is set for
+    // every IPv4 transport, and gets frames only with a link.
+    if (family == AF_INET) {
+        std::scoped_lock lock{g_link_transport_mutex};
+        g_link_transport = t;
+        Libraries::Net::SetServerLinkDataSink(FromServerLink);
+    }
     *error = Error::Ok;
     return t;
 }
@@ -164,6 +198,17 @@ Transport::~Transport() {
         thread_.join();
     }
     Host::CloseSocket(socket_); // thread is stopped by now
+}
+
+void Transport::ReceiveFromLink(std::span<const u8> packet, const Endpoint& from) {
+    {
+        std::scoped_lock lock{link_mutex_};
+        if (link_inbox_.size() >= LinkInboxLimit) {
+            link_inbox_.pop_front(); // the peers resend (streams) or did not need it (datagrams)
+        }
+        link_inbox_.emplace_back(std::vector<u8>{packet.begin(), packet.end()}, from);
+    }
+    kick_.Signal();
 }
 
 void Transport::SetOutgoingLossForTesting(double probability) {
@@ -222,9 +267,17 @@ void Transport::ThreadMain() {
             kick_.Drain();
         }
 
+        std::deque<std::pair<std::vector<u8>, Endpoint>> from_link;
+        {
+            std::scoped_lock link_lock{link_mutex_};
+            from_link.swap(link_inbox_);
+        }
         std::scoped_lock lock{mutex_};
         sleeping_until_ = Clock::time_point::min();
         const auto now = Clock::now();
+        for (const auto& [packet, from] : from_link) {
+            HandlePacket(packet, from, now);
+        }
         for (int i = 0; i < 1024; ++i) { // don't starve timers
             sockaddr_storage from{};
             socklen_t from_len = sizeof(from);
@@ -290,6 +343,17 @@ Error Transport::SendPacket(std::span<const u8> packet, const Endpoint& to) {
             loss_for_testing_) {
             return Error::Ok;
         }
+    }
+    // bbport: through the Seamless Hunt server link, when there is one: no direct P2P. Before the
+    // server takes this game's hello the frame is dropped (the game sends its own again).
+    if (Libraries::Net::ServerLinkConfigured()) {
+        if (to.Family() == AF_INET) {
+            const auto* in = reinterpret_cast<const sockaddr_in*>(to.Sockaddr());
+            (void)Libraries::Net::ServerLinkSendData(in->sin_addr.s_addr, in->sin_port,
+                                                     packet.data(),
+                                                     static_cast<u32>(packet.size()));
+        }
+        return Error::Ok;
     }
     // bbport: the BBSC UDP relay (p2p_relay.h) sends a copy through the co-op server.
     const auto path = Relay::Instance().Route(to, packet, [this](std::span<const u8> p,

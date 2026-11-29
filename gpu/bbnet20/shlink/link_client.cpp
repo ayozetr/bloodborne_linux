@@ -5,6 +5,10 @@
 // (emulator/src/core/libraries/network/p2p_sockets.cpp at 5cef8e0c: ConfigureLink, SealLink,
 // OnLinkDatagram, OnRedirect, StartWork, OnWelcome, OnMember, LinkHousekeeping), on a UDP socket
 // and a thread of its own. The format, handshake and state are net_link.h's, unchanged.
+// The peers' frames (Data) go to and come from the P2P transport (p2p_transport.cpp); with a
+// party (BB_SHADNET_PARTY) the link keeps the Coop stream itself and says the party's hello there
+// (coop_hello.h, as bloodborne_server_world.cpp's StreamTick does), so that shadNet hands the
+// frames on between this party's games.
 
 #include <algorithm>
 #include <atomic>
@@ -19,6 +23,8 @@
 #include <thread>
 #include <vector>
 
+#include <cstdlib>
+
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <poll.h>
@@ -28,6 +34,8 @@
 #include <fmt/format.h>
 
 #include "common/logging/log.h"
+#include "coop/coop_stream.h"
+#include "coop_hello.h"
 #include "net_link.h"
 #include "server_link.h"
 
@@ -41,6 +49,10 @@ namespace Link = Libraries::Net::Link;
 constexpr s64 LinkTickMs = 100;
 // Datagrams from the server waiting for the online module, per stream (the streams resend).
 constexpr size_t QueueLimit = 1024;
+// The vport header Yharnam Together's P2P puts before a frame for a peer (source and destination,
+// network order); shadNet reads it only for its logs. This port's frames carry their vports in
+// the P2P codec's own header, so these are 0 and the peer drops them.
+constexpr size_t VportHeaderSize = 4;
 
 s64 NowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -89,6 +101,7 @@ public:
             other_keys = 0;
             ++work_generation;
         }
+        ConfigureParty();
         LOG_INFO(Lib_Net, "Server link: to {}:{}", HostOf(server_addr_nbo), ntohs(server_port_nbo));
         if (key) {
             LOG_INFO(Lib_Net, "Server link: the server's key, from the launcher: {}", server_key);
@@ -117,6 +130,27 @@ public:
 
     void SetObserver(ServerLinkObserver observer) {
         this->observer.store(observer);
+    }
+
+    void SetDataSink(ServerLinkDataSink sink) {
+        data_sink.store(sink);
+    }
+
+    bool SendData(u32 addr_nbo, u16 port_nbo, std::span<const u8> payload) {
+        if (!Welcomed()) {
+            return false;
+        }
+        std::vector<u8> frame(VportHeaderSize + payload.size());
+        std::copy(payload.begin(), payload.end(), frame.begin() + VportHeaderSize);
+        {
+            std::lock_guard lock(mutex);
+            ++data_out;
+        }
+        return SendSealed(Link::EncodeData(addr_nbo, port_nbo, frame));
+    }
+
+    bool PartyJoined() const {
+        return party_joined.load();
     }
 
     // The Coop and Rpc streams' bodies for the server, sealed (nothing before the welcome: the
@@ -291,7 +325,9 @@ private:
             }
             return;
         case Link::Kind::Data:
-            // The peers' frames: phase 2 (the game's P2P transport through the link).
+            if (const auto data = Link::DecodeData(datagram)) {
+                OnData(*data);
+            }
             return;
         default:
             return;
@@ -415,6 +451,132 @@ private:
                                 member.gap_ms));
     }
 
+    // A peer's frame, from its virtual address: to the P2P transport without the vport header.
+    void OnData(const Link::Data& data) {
+        if (data.frame.size() <= VportHeaderSize) {
+            return;
+        }
+        const auto payload = data.frame.subspan(VportHeaderSize);
+        bool first = false;
+        {
+            std::lock_guard lock(mutex);
+            first = data_in++ == 0;
+        }
+        if (first) {
+            LOG_INFO(Lib_Net, "Server link: the first frame from a peer ({}:{}, {} bytes)",
+                     HostOf(data.addr_nbo), ntohs(data.port_nbo), payload.size());
+        }
+        if (const auto sink = data_sink.load()) {
+            sink(data.addr_nbo, data.port_nbo, payload.data(), static_cast<u32>(payload.size()));
+        }
+    }
+
+    // BB_SHADNET_PARTY: the party for the Coop hello ("<name>:<secret>", the same in every game
+    // of the party). Without one the Coop bodies wait for ServerCoopReceive, as before.
+    void ConfigureParty() {
+        const char* value = std::getenv("BB_SHADNET_PARTY");
+        std::string wanted = value != nullptr ? value : "";
+        std::lock_guard lock(coop_mutex);
+        if (wanted == party && coop_stream) {
+            return;
+        }
+        party = std::move(wanted);
+        party_joined.store(false);
+        coop_stream.reset();
+        if (party.empty()) {
+            return;
+        }
+        if (party.find(':') == std::string::npos || party.front() == ':') {
+            LOG_WARNING(Lib_Net, "Server link: BB_SHADNET_PARTY is not <name>:<secret>: no party");
+            party.clear();
+            return;
+        }
+        std::string id;
+        {
+            std::lock_guard state_lock(mutex);
+            id = online_id;
+        }
+        std::random_device device;
+        run = device() | 1u;
+        coop_stream.emplace(id, run);
+        coop_hello_due = true;
+        LOG_INFO(Lib_Net, "Server link: party '{}' (run {:#x})",
+                 party.substr(0, party.find(':')), run);
+    }
+
+    // The Coop stream with a party: the server's messages in, the hello out (again when the
+    // stream starts over: the server restarted or lost this game), the stream's frames to send.
+    void CoopTick(s64 now_ms) {
+        std::vector<std::vector<u8>> bodies;
+        {
+            std::lock_guard lock(queue_mutex);
+            while (!coop_queue.empty()) {
+                bodies.push_back(std::move(coop_queue.front()));
+                coop_queue.pop_front();
+            }
+        }
+        std::vector<std::vector<u8>> out;
+        std::optional<CoopHello::Welcome> answer;
+        bool restarted = false;
+        std::string online;
+        {
+            std::lock_guard state_lock(mutex);
+            online = online_id;
+        }
+        {
+            std::lock_guard lock(coop_mutex);
+            if (!coop_stream) {
+                return;
+            }
+            for (const auto& body : bodies) {
+                for (const auto& message : coop_stream->Receive(body, now_ms)) {
+                    if (auto welcome = CoopHello::DecodeWelcome(message)) {
+                        answer = std::move(welcome);
+                    }
+                }
+            }
+            if (coop_stream->TakeRestarted()) {
+                restarted = true;
+                coop_hello_due = true;
+            }
+            if (coop_hello_due) {
+                coop_hello_due = false;
+                CoopHello::Hello hello;
+                hello.party = party;
+                for (const char c : online) {
+                    hello.member += fmt::format("{:02x}", static_cast<u8>(c));
+                }
+                hello.run = run;
+                coop_stream->Send(CoopHello::EncodeHello(hello), now_ms);
+            }
+            out = coop_stream->Flush(now_ms);
+        }
+        if (restarted) {
+            party_joined.store(false);
+            LOG_WARNING(Lib_Net, "Server link: shadNet started the Coop stream over: the party's "
+                                 "hello again");
+        }
+        if (answer) {
+            party_joined.store(answer->accepted);
+            if (answer->accepted) {
+                LOG_INFO(Lib_Net, "Server link: in the party: the peers' frames go through");
+                Tell("party", "");
+            } else {
+                LOG_ERROR(Lib_Net, "Server link: the server refused the party: {}",
+                          OneLine(answer->text));
+                Tell("party-refused", answer->text);
+            }
+        }
+        for (const auto& body : out) {
+            SendCoop(body);
+        }
+    }
+
+    bool HasParty() {
+        std::lock_guard lock(coop_mutex);
+        return coop_stream.has_value();
+    }
+
     // The hello (until the server takes it), the ping, and the outage and round trip lines.
     void Housekeeping() {
         const s64 now_ms = NowMs();
@@ -454,6 +616,9 @@ private:
         }
         for (const auto& datagram : datagrams) {
             Transmit(endpoint, datagram);
+        }
+        if (Welcomed() && HasParty()) {
+            CoopTick(now_ms);
         }
         if (quiet) {
             LOG_WARNING(Lib_Net, "Server link: no answer from the server for {} ms", quiet->gap_ms);
@@ -562,6 +727,16 @@ private:
     s64 tick_ms = 0;
     std::atomic<u64> work_generation{0};
     std::atomic<ServerLinkObserver> observer{nullptr};
+    std::atomic<ServerLinkDataSink> data_sink{nullptr};
+    u64 data_in = 0;
+    u64 data_out = 0;
+
+    std::mutex coop_mutex; // the party's Coop stream below (the link's thread, and Configure)
+    std::string party;
+    u32 run = 0;
+    std::optional<BloodborneCoop::CoopStream> coop_stream;
+    bool coop_hello_due = false;
+    std::atomic<bool> party_joined{false};
 
     std::mutex queue_mutex;
     std::deque<std::vector<u8>> coop_queue;
@@ -617,6 +792,19 @@ std::string ServerLinkRefusal() {
 
 std::string ServerLinkWarning() {
     return LinkClient::Instance().Warning();
+}
+
+bool ServerLinkSendData(u32 addr_nbo, u16 port_nbo, const void* frame, u32 len) {
+    return LinkClient::Instance().SendData(addr_nbo, port_nbo,
+                                           {static_cast<const u8*>(frame), len});
+}
+
+void SetServerLinkDataSink(ServerLinkDataSink sink) {
+    LinkClient::Instance().SetDataSink(sink);
+}
+
+bool ServerLinkPartyJoined() {
+    return LinkClient::Instance().PartyJoined();
 }
 
 } // namespace Libraries::Net

@@ -206,6 +206,10 @@ public:
 
     void SetOutgoingLossForTesting(double probability);
 
+    // bbport: a peer's frame that came through the Seamless Hunt server link (shlink), from its
+    // virtual address; the transport's thread takes it as if it came on its socket.
+    void ReceiveFromLink(std::span<const u8> packet, const Endpoint& from);
+
 private:
     friend class DatagramSocket;
     friend class StreamSocket;
@@ -251,6 +255,9 @@ private:
     Host::WakeHandle kick_;
     Clock::time_point sleeping_until_ = Clock::time_point::min();
     std::vector<u8> receive_buffer_;
+    // bbport: frames from the server link waiting for the thread (link_mutex_).
+    std::mutex link_mutex_;
+    std::deque<std::pair<std::vector<u8>, Endpoint>> link_inbox_;
 };
 
 } // namespace Core::Net::P2P

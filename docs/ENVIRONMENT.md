@@ -155,6 +155,7 @@ What players and the launchers set. The menu, bbport.ini and the launcher write 
 | `BB_SHADNET_NPID` | the shadNet account name (the launcher's) |
 | `BB_SHADNET_PASSWORD` | the shadNet account password (the launcher's) |
 | `BB_SHADNET_LINK` | =1: the Seamless Hunt server link (gpu/bbnet20/shlink): BB_SHADNET_SERVER is the link's UDP port, and shadNet's calls go through the link |
+| `BB_SHADNET_PARTY` | with BB_SHADNET_LINK: the party, <name>:<secret> (the same in each game): its Coop hello, and the peers' P2P through the server between its games (a server with Hosted=false; a hosted one takes only its team lobby's) |
 | `BB_SHADNET_LINK_BUILD` | the build the link's hello says (build_fingerprint.h; default: this port's, never a Seamless Co-op release) |
 | `BB_SHADNET_SERVER` | the shadNet server |
 | `BB_SHADNET_SERVER_KEY` | the server link's public key, 64 hex digits (none: trusted on first use) |

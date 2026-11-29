@@ -43,6 +43,19 @@ std::string ServerLinkRefusal();
 // What the server's welcome warned of (another installation than the others'), or empty.
 std::string ServerLinkWarning();
 
+// The peers' frames (the link's Data kind): with the link every P2P datagram for a peer goes to
+// the server, addressed to the peer's virtual address (net_link.h VirtualAddress, what shadNet's
+// rooms and signaling give for a linked game), and the server hands it on inside the same party
+// only (the Coop hello's, BB_SHADNET_PARTY). Send is false while the server has not taken this
+// game's hello (the game sends its own again). The sink gets each frame from a peer with the
+// peer's virtual address, on the link's thread.
+bool ServerLinkSendData(u32 addr_nbo, u16 port_nbo, const void* frame, u32 len);
+using ServerLinkDataSink = void (*)(u32 addr_nbo, u16 port_nbo, const u8* frame, u32 len);
+void SetServerLinkDataSink(ServerLinkDataSink sink);
+// Whether the server took the Coop hello of this game's party (BB_SHADNET_PARTY,
+// "<name>:<secret>"; false without one).
+bool ServerLinkPartyJoined();
+
 // rpc_bridge.cpp: a listener on 127.0.0.1 whose one connection is carried through the link's Rpc
 // tunnel to shadNet's TCP side. The port to give the shadNet client (0: none).
 u16 StartRpcBridge();
