@@ -326,8 +326,10 @@ target_include_directories(cp-decoder-test PRIVATE cp)
 # its handshake against the contract file both sides of the link test (tests/contracts).
 add_executable(server-link-test EXCLUDE_FROM_ALL ../tests/test_server_link.cpp
     bbnet20/shlink/coop/link_crypto.cpp)
+# GCC 16 sees link_auth.h's Answer copy a header out of bounds (a header of at most HeaderBytes,
+# std::min'd): a false -Warray-bounds in the copied file, kept unchanged.
 target_compile_options(server-link-test PRIVATE -UNDEBUG -Wall -Wextra -Werror
-    -Wno-missing-field-initializers)
+    -Wno-missing-field-initializers -Wno-error=array-bounds)
 target_include_directories(server-link-test PRIVATE . ../tests bbnet20/shlink)
 target_compile_definitions(server-link-test PRIVATE
     BLOODBORNE_SERVER_LINK_CONTRACTS="${CMAKE_CURRENT_SOURCE_DIR}/../tests/contracts/server_link_frames.txt")
