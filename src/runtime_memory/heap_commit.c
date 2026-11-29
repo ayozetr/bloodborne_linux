@@ -110,17 +110,14 @@ int runtime_memory_commit(uint64_t phys, uint64_t size) {
     off_t data=lseek(pool_fd,(off_t)phys,SEEK_DATA);
     if (data>=0 && (uint64_t)data<phys+size) touched=1;
 #endif
-    unsigned char *saved=NULL;
-    if (touched) {
-        saved=malloc(size);
-        if (!saved || pread(pool_fd,saved,size,(off_t)phys)!=(ssize_t)size) { free(saved); write_unlock(); return -1; }
-    }
     add_region(phys,size);
     const Region *r=region_at(phys,&next);
     if (r && r->fd==CHUNK_IMPORTED) {
         /* Host memory import (NVIDIA): the GPU imported the memfd's own pages there; the game's
-         * mappings stay as they are, the GPU side only hears of it. */
-        free(saved);
+         * mappings stay as they are, the GPU side only hears of it. Their data stays where it is:
+         * nothing to copy. (The import itself touches those pages, so `touched` always held here:
+         * a 320 MiB piece was read into a buffer under the write lock and thrown away, 100-300 ms
+         * every heap growth on NVIDIA in which the game's threads waited, issue #63.) */
         for (size_t i=0;i<vma_count;++i) {
             const Vma v=vmas[i];
             if (v.kind!=KIND_DIRECT) continue;
@@ -141,9 +138,14 @@ int runtime_memory_commit(uint64_t phys, uint64_t size) {
     }
     if (!r || r->fd<0) {
         /* No chunk (add_region left the range to the memfd): as it was. */
-        free(saved); write_unlock(); return -1;
+        write_unlock(); return -1;
     }
-    if (saved) { memcpy(backing_base+phys,saved,size); free(saved); }
+    /* The memfd's pages there into the new chunk, which add_region mapped at the backing view. */
+    if (touched && pread(pool_fd,backing_base+phys,size,(off_t)phys)!=(ssize_t)size) {
+        fprintf(stderr,"STOP: copying %#" PRIx64 "+%#" PRIx64 " into its new GPU memory failed: %s\n",
+                phys,size,strerror(errno));
+        exit(21);
+    }
     fallocate(pool_fd,FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)phys,(off_t)size);
     for (size_t i=0;i<vma_count;++i) {
         const Vma v=vmas[i];
