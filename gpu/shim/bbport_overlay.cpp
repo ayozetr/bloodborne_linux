@@ -165,7 +165,7 @@ std::mutex trophy_mutex;
 std::deque<TrophyToast> trophy_queue;
 std::atomic<bool> trophy_active{false};
 // bbport (the Linux fork): its own trophy notices take the place of the toast above.
-// Trophy notices (bbgpu_trophy_notice): one card at a time in the top-left corner, in the style
+// Trophy notices (bbgpu_trophy_notice): one card at a time at the top centre, in the style
 // of the PS4's, with the trophy's icon (a cup in its grade's colour when it has none).
 struct Notice {
     int id = 0;
@@ -845,8 +845,10 @@ void TrophyCard() {
     const ImVec2 name_size =
         font->CalcTextSizeA(text_size * 1.05f, FLT_MAX, text_w, notice.name.c_str());
     const float height = std::max(icon + 2.0f * pad, pad * 2.0f + text_size * 1.6f + name_size.y);
-    const ImVec2 p0(viewport->WorkPos.x + 36.0f * s - (1.0f - ease) * 48.0f * s,
-                    viewport->WorkPos.y + 36.0f * s);
+    // At the top centre, sliding down: clear of the health and stamina bars at the top left and the
+    // echoes at the top right, and where the eye already is (#64).
+    const ImVec2 p0(viewport->WorkPos.x + (viewport->WorkSize.x - width) * 0.5f,
+                    viewport->WorkPos.y + 24.0f * s - (1.0f - ease) * 48.0f * s);
     const ImVec2 p1(p0.x + width, p0.y + height);
     draw->AddRectFilled(ImVec2(p0.x + 3.0f * s, p0.y + 4.0f * s), ImVec2(p1.x + 3.0f * s, p1.y + 4.0f * s),
                         IM_COL32(0, 0, 0, int(90 * alpha)), 8.0f * s);
