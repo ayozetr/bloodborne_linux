@@ -92,6 +92,7 @@ Obrikash and noelmiller. What each one did:
 - **[iannitram](https://github.com/iannitram)**: FSR 3.1 without colour noise on the Ryzen Z1 (ROG Ally, Legion Go).
 - **[whp199](https://github.com/whp199)**: the GX occlusion query guard against the 0x2169edc crash.
 - **[nick24051998](https://github.com/nick24051998)**: the SRT walker without faults on null tables.
+- **[SSParzival](https://github.com/SSParzival)**: Cachyborne: the effects in whole 1/60 s steps above 60 FPS.
 
 ## Help and testing
 
@@ -104,7 +105,7 @@ Obrikash and noelmiller. What each one did:
 - **[Monochrome0907](https://github.com/Monochrome0907)**: which effects freeze loading screens on NVIDIA.
 - **[bruxis](https://github.com/bruxis)**: the log that showed why Steam Input did not reach the game.
 - **[shauryasagar](https://github.com/shauryasagar)** and **[ZeroSTF](https://github.com/ZeroSTF)**: the Hunter's Dream going black after long sessions.
-- **[popcar2](https://github.com/popcar2)**: ideas for the launcher.
+- **[popcar2](https://github.com/popcar2)**: ideas for the launcher, and the log that showed the stalls when the graphics memory grows.
 - **[shaneo88](https://github.com/shaneo88)**: shadPS4's patch file in the patches folder, and the camera not following the character on a controller.
 - **[brenki1](https://github.com/brenki1)**: FSR 4 stopping after lamp travels.
 - **[n3vrs0ft](https://github.com/n3vrs0ft)**: the "Transaction failed" crash on Seamless Hunt, the logs that stopped a BBSC guest from following a stranger's world, and testing BBSC 0.0.2 with a Windows player.
@@ -122,3 +123,8 @@ Obrikash and noelmiller. What each one did:
 - **[eberhardweber](https://github.com/eberhardweber)**: logs and tests of AMD FX processors, fullscreen on Wayland with several monitors, and the AppImage's version in Gear Lever.
 - **[GitBire](https://github.com/GitBire)**: the storage box with keyboard and mouse.
 - **[npc-xc](https://github.com/npc-xc)**: logs of frame rate drops on NVIDIA.
+- **[dylmart](https://github.com/dylmart)**: the Steam Deck crash on New Game, and the tests that showed the frame rate was behind it.
+- **[RondoRevolution](https://github.com/RondoRevolution)**: binding one button to several inputs, and testing it.
+- **[andrecsilva](https://github.com/andrecsilva)**: controllers not listed for local co-op.
+- **[spriteice](https://github.com/spriteice)**: the FSR 4.1.1 build failing in the AppImage on SteamOS.
+- **[Julian808-v7](https://github.com/Julian808-v7)**: the trophy notice at the top centre.

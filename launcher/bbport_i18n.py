@@ -26,10 +26,12 @@ EN = {
         "The gestures menu from the keyboard, a deleted image's slot, and the log of failed memory reservations",
     'Обход SRT без ошибок на нулевых таблицах':
         'The SRT walker without faults on null tables',
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne: effects in whole 1/60 s steps above 60 FPS',
     'Половины тачпада на Xbox':
         'The touchpad halves on Xbox pads',
-    'Идеи для лаунчера':
-        'Ideas for the launcher',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        'Ideas for the launcher, and the log that showed the stalls when the graphics memory grows',
     'Удерживать 0,8 с':
         'Hold for 0.8 s',
     'Удерживать 2 с':
@@ -911,6 +913,11 @@ EN = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': "Logs and tests: AMD FX processors, fullscreen on Wayland with several monitors and the AppImage's version in Gear Lever",
     'Хранилище с клавиатурой и мышью': 'The storage box with keyboard and mouse',
     'Журналы падения частоты кадров на NVIDIA': 'Logs of frame rate drops on NVIDIA',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': 'The Steam Deck crash on New Game, and the tests that showed the frame rate was behind it',
+    'Привязка одной кнопки к нескольким действиям и её проверка': 'Binding one button to several inputs, and testing it',
+    'Контроллеры, не видимые для локального кооператива': 'Controllers not listed for local co-op',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': 'The FSR 4.1.1 build failing in the AppImage on SteamOS',
+    'Уведомление о трофее вверху по центру': 'The trophy notice at the top centre',
     'Отметка трофеев, уже полученных на PS4': 'Marking trophies already earned on the PS4',
     'Предметы BBSC, которые не выдавались новому персонажу': "BBSC's items not given to a new character",
     'Пустое окно лаунчера при запуске': "The launcher's blank window at start",
@@ -1075,10 +1082,12 @@ PT_BR = {
         'O menu de gestos pelo teclado, o slot de uma imagem apagada e o registro de reservas de memória que falharam',
     'Обход SRT без ошибок на нулевых таблицах':
         'O percurso das SRT sem falhas em tabelas nulas',
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne: efeitos em passos inteiros de 1/60 s acima de 60 FPS',
     'Половины тачпада на Xbox':
         'As metades do touchpad em controles Xbox',
-    'Идеи для лаунчера':
-        'Ideias para o launcher',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        'Ideias para o launcher e o log que mostrou as travadas quando a memória gráfica cresce',
     'Удерживать 0,8 с':
         'Segurar por 0,8 s',
     'Удерживать 2 с':
@@ -2017,6 +2026,11 @@ PT_BR = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': 'Logs e testes: processadores AMD FX, tela cheia no Wayland com vários monitores e a versão da AppImage no Gear Lever',
     'Хранилище с клавиатурой и мышью': 'O baú de armazenamento com teclado e mouse',
     'Журналы падения частоты кадров на NVIDIA': 'Logs de quedas de FPS na NVIDIA',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': 'O crash no Steam Deck ao começar um novo jogo e os testes que mostraram que a causa era a taxa de quadros',
+    'Привязка одной кнопки к нескольким действиям и её проверка': 'Atribuir um botão a várias ações, e o teste',
+    'Контроллеры, не видимые для локального кооператива': 'Controles não listados no co-op local',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': 'A geração do FSR 4.1.1 que falhava na AppImage no SteamOS',
+    'Уведомление о трофее вверху по центру': 'O aviso de troféu no topo, ao centro',
     'Отметка трофеев, уже полученных на PS4': 'Marcar troféus já conquistados no PS4',
     'Предметы BBSC, которые не выдавались новому персонажу': 'Itens do BBSC que não eram dados a um novo personagem',
     'Пустое окно лаунчера при запуске': 'A janela em branco do launcher ao iniciar',
@@ -2183,10 +2197,12 @@ ES = {
         'El menú de gestos desde el teclado, la ranura de una imagen borrada y el registro de las reservas de memoria fallidas',
     'Обход SRT без ошибок на нулевых таблицах':
         'El recorrido de las SRT sin fallos en tablas nulas',
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne: efectos en pasos enteros de 1/60 s por encima de 60 FPS',
     'Половины тачпада на Xbox':
         'Las mitades del panel táctil en mandos de Xbox',
-    'Идеи для лаунчера':
-        'Ideas para el lanzador',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        'Ideas para el lanzador y el registro que mostró los tirones al crecer la memoria gráfica',
     'Удерживать 0,8 с':
         'Mantener 0,8 s',
     'Удерживать 2 с':
@@ -3038,6 +3054,11 @@ ES = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': 'Registros y pruebas: procesadores AMD FX, pantalla completa en Wayland con varios monitores y la versión de la AppImage en Gear Lever',
     'Хранилище с клавиатурой и мышью': 'El almacén con teclado y ratón',
     'Журналы падения частоты кадров на NVIDIA': 'Registros de bajadas de FPS con NVIDIA',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': 'El cierre en Steam Deck al empezar una partida nueva y las pruebas que mostraron que la causa eran los FPS',
+    'Привязка одной кнопки к нескольким действиям и её проверка': 'Asignar un botón a varias acciones, y la prueba',
+    'Контроллеры, не видимые для локального кооператива': 'Mandos que no aparecían en el cooperativo local',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': 'La generación de FSR 4.1.1 que fallaba en la AppImage en SteamOS',
+    'Уведомление о трофее вверху по центру': 'El aviso de trofeo arriba en el centro',
     'Отметка трофеев, уже полученных на PS4': 'Marcar trofeos ya conseguidos en PS4',
     'Предметы BBSC, которые не выдавались новому персонажу': 'Los objetos de BBSC que no recibía un personaje nuevo',
     'Пустое окно лаунчера при запуске': 'La ventana en blanco del launcher al abrirlo',
@@ -3204,10 +3225,12 @@ IT = {
         "Il menu dei gesti dalla tastiera, lo slot di un'immagine eliminata e il registro delle prenotazioni di memoria fallite",
     'Обход SRT без ошибок на нулевых таблицах':
         "L'attraversamento SRT senza errori sulle tabelle nulle",
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne: effetti a passi interi di 1/60 s sopra i 60 FPS',
     'Половины тачпада на Xbox':
         'Le metà del touchpad sui controller Xbox',
-    'Идеи для лаунчера':
-        'Idee per il launcher',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        'Idee per il launcher e il log che ha mostrato gli scatti quando cresce la memoria grafica',
     'Удерживать 0,8 с':
         'Tieni premuto 0,8 s',
     'Удерживать 2 с':
@@ -4059,6 +4082,11 @@ IT = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': "Log e test: processori AMD FX, schermo intero su Wayland con più monitor e la versione dell'AppImage in Gear Lever",
     'Хранилище с клавиатурой и мышью': 'Il deposito con tastiera e mouse',
     'Журналы падения частоты кадров на NVIDIA': 'Log dei cali di FPS su NVIDIA',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': 'Il crash su Steam Deck con una nuova partita e i test che hanno mostrato che la causa era il frame rate',
+    'Привязка одной кнопки к нескольким действиям и её проверка': 'Assegnare un pulsante a più azioni, e il test',
+    'Контроллеры, не видимые для локального кооператива': 'Controller non elencati nella co-op locale',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': "La generazione di FSR 4.1.1 che falliva nell'AppImage su SteamOS",
+    'Уведомление о трофее вверху по центру': "L'avviso dei trofei in alto al centro",
     'Отметка трофеев, уже полученных на PS4': 'Segnare i trofei già ottenuti su PS4',
     'Предметы BBSC, которые не выдавались новому персонажу': 'Gli oggetti di BBSC non dati a un nuovo personaggio',
     'Пустое окно лаунчера при запуске': "La finestra vuota del launcher all'avvio",
@@ -4225,10 +4253,12 @@ FR = {
         "Le menu des gestes au clavier, l'emplacement d'une image supprimée et le journal des réservations de mémoire échouées",
     'Обход SRT без ошибок на нулевых таблицах':
         'Le parcours SRT sans erreur sur les tables nulles',
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne : effets par pas entiers de 1/60 s au-delà de 60 FPS',
     'Половины тачпада на Xbox':
         'Les moitiés du pavé tactile sur les manettes Xbox',
-    'Идеи для лаунчера':
-        'Des idées pour le lanceur',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        'Des idées pour le lanceur, et le journal qui a montré les saccades quand la mémoire graphique grandit',
     'Удерживать 0,8 с':
         'Maintenir 0,8 s',
     'Удерживать 2 с':
@@ -5080,6 +5110,11 @@ FR = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': "Journaux et tests : processeurs AMD FX, plein écran sous Wayland avec plusieurs écrans et la version de l'AppImage dans Gear Lever",
     'Хранилище с клавиатурой и мышью': 'Le coffre de stockage au clavier et à la souris',
     'Журналы падения частоты кадров на NVIDIA': 'Journaux de chutes de FPS sur NVIDIA',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': "Le plantage sur Steam Deck en nouvelle partie, et les tests qui ont montré que la fréquence d'images en était la cause",
+    'Привязка одной кнопки к нескольким действиям и её проверка': 'Associer un bouton à plusieurs actions, et le test',
+    'Контроллеры, не видимые для локального кооператива': 'Les manettes absentes de la coop locale',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': "La génération de FSR 4.1.1 qui échouait dans l'AppImage sous SteamOS",
+    'Уведомление о трофее вверху по центру': 'La notification de trophée en haut au centre',
     'Отметка трофеев, уже полученных на PS4': 'Marquer les trophées déjà obtenus sur PS4',
     'Предметы BBSC, которые не выдавались новому персонажу': 'Les objets de BBSC non donnés à un nouveau personnage',
     'Пустое окно лаунчера при запуске': 'La fenêtre vide du launcher au démarrage',
@@ -5246,10 +5281,12 @@ DE = {
         'Das Gestenmenü per Tastatur, der Slot eines gelöschten Bildes und das Protokoll fehlgeschlagener Speicherreservierungen',
     'Обход SRT без ошибок на нулевых таблицах':
         'Der SRT-Walker ohne Fehler bei Null-Tabellen',
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne: Effekte in ganzen 1/60-s-Schritten über 60 FPS',
     'Половины тачпада на Xbox':
         'Die Touchpad-Hälften auf Xbox-Controllern',
-    'Идеи для лаунчера':
-        'Ideen für den Launcher',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        'Ideen für den Launcher und das Log, das die Ruckler beim Wachsen des Grafikspeichers zeigte',
     'Удерживать 0,8 с':
         '0,8 s halten',
     'Удерживать 2 с':
@@ -6101,6 +6138,11 @@ DE = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': 'Logs und Tests: AMD-FX-Prozessoren, Vollbild unter Wayland mit mehreren Monitoren und die Version des AppImage in Gear Lever',
     'Хранилище с клавиатурой и мышью': 'Die Lagerkiste mit Tastatur und Maus',
     'Журналы падения частоты кадров на NVIDIA': 'Logs von FPS-Einbrüchen auf NVIDIA',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': 'Der Absturz auf dem Steam Deck bei einem neuen Spiel und die Tests, die die Bildrate als Ursache zeigten',
+    'Привязка одной кнопки к нескольким действиям и её проверка': 'Eine Taste mehreren Aktionen zuweisen, und der Test',
+    'Контроллеры, не видимые для локального кооператива': 'Controller, die im lokalen Koop fehlten',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': 'Die FSR-4.1.1-Erzeugung, die im AppImage unter SteamOS scheiterte',
+    'Уведомление о трофее вверху по центру': 'Die Trophäen-Meldung oben in der Mitte',
     'Отметка трофеев, уже полученных на PS4': 'Auf der PS4 bereits erhaltene Trophäen markieren',
     'Предметы BBSC, которые не выдавались новому персонажу': 'BBSC-Gegenstände, die ein neuer Charakter nicht bekam',
     'Пустое окно лаунчера при запуске': 'Das leere Launcher-Fenster beim Start',
@@ -6267,10 +6309,12 @@ ZH_CN = {
         '键盘打开手势菜单、已删除图像的槽位，以及内存预留失败的日志',
     'Обход SRT без ошибок на нулевых таблицах':
         'SRT 遍历在空表上不再出错',
+    'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
+        'Cachyborne：高于 60 FPS 时特效按整 1/60 秒步进',
     'Половины тачпада на Xbox':
         'Xbox 手柄上的触摸板左右两半',
-    'Идеи для лаунчера':
-        '启动器的建议',
+    'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
+        '启动器的建议，以及显示图形内存增长时卡顿的日志',
     'Удерживать 0,8 с':
         '按住 0.8 秒',
     'Удерживать 2 с':
@@ -7091,6 +7135,11 @@ ZH_CN = {
     'Журналы и проверки: процессоры AMD FX, полноэкранный режим в Wayland с несколькими мониторами и версия AppImage в Gear Lever': '日志与测试：AMD FX 处理器、Wayland 多显示器下的全屏，以及 Gear Lever 中显示的 AppImage 版本',
     'Хранилище с клавиатурой и мышью': '使用键盘和鼠标操作储物箱',
     'Журналы падения частоты кадров на NVIDIA': 'NVIDIA 上帧率下降的日志',
+    'Вылет на Steam Deck при новой игре и проверки, показавшие, что дело в частоте кадров': 'Steam Deck 上开始新游戏时的崩溃，以及证明原因在于帧率的测试',
+    'Привязка одной кнопки к нескольким действиям и её проверка': '一个按键绑定多个操作，以及相关测试',
+    'Контроллеры, не видимые для локального кооператива': '本地合作中未列出的手柄',
+    'Сборка FSR 4.1.1, не работавшая в AppImage на SteamOS': 'SteamOS 上 AppImage 中 FSR 4.1.1 生成失败',
+    'Уведомление о трофее вверху по центру': '奖杯通知显示在屏幕顶部中央',
     'Отметка трофеев, уже полученных на PS4': '标记已在 PS4 上获得的奖杯',
     'Предметы BBSC, которые не выдавались новому персонажу': '新角色拿不到 BBSC 物品的问题',
     'Пустое окно лаунчера при запуске': '启动时启动器窗口空白的问题',
