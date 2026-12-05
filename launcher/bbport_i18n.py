@@ -28,6 +28,8 @@ EN = {
         'The SRT walker without faults on null tables',
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne: effects in whole 1/60 s steps above 60 FPS',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        'LanternEngine: DLSS in folders with non-ASCII characters, and the TLS handshake on slow connections',
     'Половины тачпада на Xbox':
         'The touchpad halves on Xbox pads',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
@@ -1085,6 +1087,8 @@ PT_BR = {
         'O percurso das SRT sem falhas em tabelas nulas',
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne: efeitos em passos inteiros de 1/60 s acima de 60 FPS',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        'LanternEngine: DLSS em pastas com caracteres não ASCII e o handshake TLS em conexões lentas',
     'Половины тачпада на Xbox':
         'As metades do touchpad em controles Xbox',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
@@ -2201,6 +2205,8 @@ ES = {
         'El recorrido de las SRT sin fallos en tablas nulas',
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne: efectos en pasos enteros de 1/60 s por encima de 60 FPS',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        'LanternEngine: DLSS en carpetas con caracteres no ASCII y el handshake TLS en conexiones lentas',
     'Половины тачпада на Xbox':
         'Las mitades del panel táctil en mandos de Xbox',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
@@ -3230,6 +3236,8 @@ IT = {
         "L'attraversamento SRT senza errori sulle tabelle nulle",
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne: effetti a passi interi di 1/60 s sopra i 60 FPS',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        "LanternEngine: DLSS in cartelle con caratteri non ASCII e l'handshake TLS sulle connessioni lente",
     'Половины тачпада на Xbox':
         'Le metà del touchpad sui controller Xbox',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
@@ -4259,6 +4267,8 @@ FR = {
         'Le parcours SRT sans erreur sur les tables nulles',
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne : effets par pas entiers de 1/60 s au-delà de 60 FPS',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        'LanternEngine : DLSS dans les dossiers aux caractères non ASCII et la négociation TLS sur les connexions lentes',
     'Половины тачпада на Xbox':
         'Les moitiés du pavé tactile sur les manettes Xbox',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
@@ -5288,6 +5298,8 @@ DE = {
         'Der SRT-Walker ohne Fehler bei Null-Tabellen',
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne: Effekte in ganzen 1/60-s-Schritten über 60 FPS',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        'LanternEngine: DLSS in Ordnern mit Nicht-ASCII-Zeichen und der TLS-Handshake bei langsamen Verbindungen',
     'Половины тачпада на Xbox':
         'Die Touchpad-Hälften auf Xbox-Controllern',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':
@@ -6317,6 +6329,8 @@ ZH_CN = {
         'SRT 遍历在空表上不再出错',
     'Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS':
         'Cachyborne：高于 60 FPS 时特效按整 1/60 秒步进',
+    'LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети':
+        'LanternEngine：含非 ASCII 字符的文件夹中的 DLSS，以及慢速连接下的 TLS 握手',
     'Половины тачпада на Xbox':
         'Xbox 手柄上的触摸板左右两半',
     'Идеи для лаунчера и журнал, показавший задержки при росте графической памяти':

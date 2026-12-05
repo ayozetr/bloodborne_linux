@@ -93,6 +93,7 @@ Obrikash and noelmiller. What each one did:
 - **[whp199](https://github.com/whp199)**: the GX occlusion query guard against the 0x2169edc crash.
 - **[nick24051998](https://github.com/nick24051998)**: the SRT walker without faults on null tables.
 - **[SSParzival](https://github.com/SSParzival)**: Cachyborne: the effects in whole 1/60 s steps above 60 FPS.
+- **[RockingSisyphus](https://github.com/RockingSisyphus)**: LanternEngine: DLSS in folders with non-ASCII characters, and the TLS handshake on slow connections.
 
 ## Help and testing
 

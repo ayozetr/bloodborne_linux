@@ -1086,6 +1086,7 @@ THANKS = (
         _github("whp199", "Защита GX-запросов окклюзии от вылета 0x2169edc"),
         _github("nick24051998", "Обход SRT без ошибок на нулевых таблицах"),
         _github("SSParzival", "Cachyborne: эффекты шагами по 1/60 с при частоте выше 60 FPS"),
+        _github("RockingSisyphus", "LanternEngine: DLSS в папках с не-ASCII символами и TLS-соединение при медленной сети"),
     )),
     ("Помощь и тесты", (
         _github("willthehuman", "Подробные отчёты с журналами и проверка исправлений"),
