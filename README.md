@@ -4,6 +4,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/ayozetr/bloodborne_linux.svg?color=8a2be2)](https://github.com/ayozetr/bloodborne_linux/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/github/license/ayozetr/bloodborne_linux.svg?color=d73a49)](LICENSE)
 [![Platform: Linux | Steam Deck](https://img.shields.io/badge/platform-Linux%20%7C%20Steam%20Deck-blue.svg)](#features)
+[![Available on RecompLauncher](https://img.shields.io/badge/available%20on-RecompLauncher-26C6DA.svg)](https://recomplauncher.com/game/bloodborne-linux)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B.svg?logo=ko-fi&logoColor=white)](https://ko-fi.com/ayozetr)
 
 The PlayStation 4 version of *Bloodborne* running natively on Linux. The game's own code runs
