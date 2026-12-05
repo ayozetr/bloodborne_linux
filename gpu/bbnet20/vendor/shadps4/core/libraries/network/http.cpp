@@ -863,7 +863,16 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
             base_url += ":" + std::to_string(plan.port);
         }
         httplib::Client cli(base_url);
-        cli.set_connection_timeout(pick_timeout_seconds(plan.settings.connect_timeout_us, 30));
+        // bbport: the game asks for a 1 s connect timeout (the PS4 assumed a LAN), and a TLS
+        // handshake to a server on the internet can take longer: httplib reports that as
+        // Error::SSLConnection and the game shows "failed to acquire Bloodborne server
+        // information" with the server up. At least 10 s (LanternEngine PR #105).
+        const auto connect_timeout = pick_timeout_seconds(plan.settings.connect_timeout_us, 30);
+        static std::atomic<bool> logged{false};
+        if (connect_timeout < std::chrono::seconds(10) && !logged.exchange(true)) {
+            LOG_INFO(Lib_Http, "connect timeout {}s is short; using 10s", connect_timeout.count());
+        }
+        cli.set_connection_timeout(std::max(connect_timeout, std::chrono::seconds(10)));
         cli.set_read_timeout(pick_timeout_seconds(plan.settings.recv_timeout_us, 120));
         cli.set_write_timeout(pick_timeout_seconds(plan.settings.send_timeout_us, 120));
 
