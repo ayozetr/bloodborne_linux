@@ -665,6 +665,7 @@ BB_ENV(BB_HOST_VK_LAYER_PATH, INTERNAL, "the host's VK_LAYER_PATH under Steam's 
 BB_ENV(BB_IMAGE_SHAPES, INTERNAL, "the package's image shapes list for spare images (set by run.py)")
 BB_ENV(BB_INTERNAL_HEIGHT, INTERNAL, "the game's internal screen height (default 1080; set by run.py)")
 BB_ENV(BB_INTERNAL_WIDTH, INTERNAL, "the game's internal screen width (default 1920; set by run.py)")
+BB_ENV(BB_LAUNCHER_CONFIG, INTERNAL, "the launcher's settings folder in place of ~/.config/bbport-launcher (set by the AppImage under RecompLauncher)")
 BB_ENV(BB_LIVE_RES, INTERNAL, "=1: render resolution changes live (set by run.py)")
 BB_ENV(BB_MODS_CONFIG, INTERNAL, "the mods list (default <data>/mods.json)")
 BB_ENV(BB_MODS_DIR, INTERNAL, "the folder of enabled mods' files (set by run.py)")

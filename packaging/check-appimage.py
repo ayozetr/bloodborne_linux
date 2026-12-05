@@ -9,7 +9,8 @@
   at run time. Anything else with BMI2 stops at once ("illegal instruction") on CPUs without it:
   AMD FX and Phenom, Intel before Haswell (issue #39, when the AppImage took CachyOS's x86-64-v3
   libraries);
-- the port's own files are there (bb-probe, libbbgpu, the launcher, the FSR 4.1.1 build's tools).
+- the port's own files are there (bb-probe, libbbgpu, the launcher, the FSR 4.1.1 build's tools);
+- RecompLauncher's recomplauncher.json is at its root (#66).
 
     python3 packaging/check-appimage.py dist/Bloodborne-bbport-x86_64.AppImage
 
@@ -17,6 +18,7 @@ Needs objdump (binutils). Exits 1 with a list of what is wrong.
 """
 import concurrent.futures
 import fnmatch
+import json
 import os
 import re
 import subprocess
@@ -74,6 +76,14 @@ def main(argv):
         expected = launcher_version()
         if version != expected:
             problems.append(f'version: the AppImage says {version!r}, the launcher {expected!r}')
+
+        # RecompLauncher's manifest (#66): at the AppDir's root, valid JSON, format 1.
+        manifest = root / 'recomplauncher.json'
+        try:
+            if json.loads(manifest.read_text(encoding='utf-8')).get('format') != 1:
+                problems.append('recomplauncher.json: not format 1')
+        except (OSError, ValueError) as error:
+            problems.append(f'recomplauncher.json at the AppDir root: {error}')
 
         names = {p.name for p in root.rglob('*')}
         for needed in NEEDED:

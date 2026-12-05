@@ -42,6 +42,8 @@ chmod +x "$quick"
 # share/bbport/{run.sh,scripts,...,bin/bb-probe}; bin/ is the AppImage's own bin directory.
 d=$appdir/share/bbport
 cp run.sh VERSION LICENSE NOTICE "$d/"
+# RecompLauncher's manifest (#66), read from the AppDir's root: how it sets the game up and plays it.
+cp recomplauncher.json "$appdir/"
 for file in shader_recipes.bin image_shapes.txt; do
     if [[ -f $file ]]; then cp "$file" "$d/"; fi
 done
@@ -67,6 +69,17 @@ export BB_VULKANINFO="$APPDIR/bin/vulkaninfo"
 export BB_DLSS_DIR="$APPDIR/share/bbport/dlss"
 [ -f "$APPDIR/share/bbport/net/libbbnet20.so" ] && export BB_NET_MODULE="$APPDIR/share/bbport/net/libbbnet20.so"
 [ -x "$APPDIR/bin/pkgextract" ] && export BB_PKGEXTRACT="$APPDIR/bin/pkgextract"
+# RecompLauncher (#66) plays the game from the unpacked AppImage and keeps everything a game
+# writes in one folder that it moves, backs up and uninstalls with the game
+# (RECOMPLAUNCHER_DATA): the data directory, the launcher's settings and the drivers' shader
+# caches go there. Started any other way, nothing changes.
+if [ -n "${RECOMPLAUNCHER_DATA-}" ]; then
+    export BB_DATA_DIR="${BB_DATA_DIR:-$RECOMPLAUNCHER_DATA}"
+    export BB_LAUNCHER_CONFIG="${BB_LAUNCHER_CONFIG:-$RECOMPLAUNCHER_DATA/launcher}"
+    export __GL_SHADER_DISK_CACHE_PATH="${__GL_SHADER_DISK_CACHE_PATH:-$RECOMPLAUNCHER_DATA/cache/nvidia}"
+    export MESA_SHADER_CACHE_DIR="${MESA_SHADER_CACHE_DIR:-$RECOMPLAUNCHER_DATA/cache/mesa}"
+    mkdir -p "$__GL_SHADER_DISK_CACHE_PATH" "$MESA_SHADER_CACHE_DIR"
+fi
 export BB_DATA_DIR="${BB_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bbport}"
 mkdir -p "$BB_DATA_DIR"
 # deadinside28#172: Steam's Game Mode runs a non-Steam game in pressure-vessel, which points

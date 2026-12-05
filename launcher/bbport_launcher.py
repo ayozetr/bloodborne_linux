@@ -56,7 +56,11 @@ import trophies  # noqa: E402
 PACKAGED = bool(os.environ.get("BB_PREBUILT"))
 DATA_DIR = Path(os.environ.get("BB_DATA_DIR", PORT_DIR))
 LANTERN_ENGINE_URL = "https://github.com/Awakenchan/LanternEngine"
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "bbport-launcher"
+# BB_LAUNCHER_CONFIG: another folder for the launcher's settings (RecompLauncher's data folder, #66).
+CONFIG_DIR = Path(os.environ.get("BB_LAUNCHER_CONFIG") or
+                  Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "bbport-launcher")
+# Started by RecompLauncher (#66): it installs and updates the port, so the launcher does not.
+RECOMPLAUNCHER = os.environ.get("RECOMPLAUNCHER") == "1"
 CONFIG_FILE = CONFIG_DIR / "settings.json"
 # The Journal shows the last MAX_LOG_LINES lines; Copy and Export take the whole session.
 MAX_LOG_LINES = 5000
@@ -1305,7 +1309,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.update_upscaler_status()
         self.show_update_state()
         if self.settings.get("check_updates", True) and self.latest is None and \
-                self.update_state == "idle":
+                self.update_state == "idle" and not RECOMPLAUNCHER:
             self.on_check_update(None, quiet=True)
         # The controller lists were filled from the last look (none on the first build): again
         # once the gamepads are looked at in a thread.
@@ -3435,6 +3439,14 @@ class LauncherWindow(Adw.ApplicationWindow):
         notes.connect("activated", lambda _row: self.open_uri(notes_url))
         updates.add(notes)
         page.add(updates)
+        if RECOMPLAUNCHER:
+            # RecompLauncher brings every release: the rows above stay hidden, one line says so.
+            updates.set_visible(False)
+            recomp = Adw.PreferencesGroup(title=tr("Обновления"))
+            row = Adw.ActionRow(title=tr("Обновления устанавливает RecompLauncher"))
+            row.add_prefix(Gtk.Image(icon_name="software-update-available-symbolic"))
+            recomp.add(row)
+            page.add(recomp)
         # The game's owners, under everything, as plain text.
         owners = Adw.PreferencesGroup()
         owners.add(Gtk.Label(label=tr("Bloodborne принадлежит Sony Interactive Entertainment и "
@@ -4884,6 +4896,9 @@ def play():
     migrate_ini(settings, *load_ini())
     os.chdir(PORT_DIR)
     env = game_environment(settings)
+    # RecompLauncher's Big Picture mode (a controller on the couch): the game full screen.
+    if os.environ.get("RECOMPLAUNCHER_MODE") == "bigpicture":
+        env["BB_FULLSCREEN"] = "1"
     # Started by Steam: its runtime's libraries are first in LD_LIBRARY_PATH; the port is built
     # against the system's. Steam keeps the original in SYSTEM_LD_LIBRARY_PATH.
     if "SYSTEM_LD_LIBRARY_PATH" in env:
@@ -4900,7 +4915,33 @@ def build_fsr411(arguments):
     return subprocess.call(command, env=env, cwd=PORT_DIR)
 
 
+def take_folder_arguments():
+    """--game=<folder> and --dlc=<folder> (also as two arguments): the game's and its DLC's folders,
+    saved as the launcher's choice, for --play and the window alike. RecompLauncher passes the
+    player's copy this way (#66). Taken out of sys.argv: GTK would refuse them."""
+    chosen = {}
+    rest = [sys.argv[0]]
+    arguments = iter(sys.argv[1:])
+    for argument in arguments:
+        name, equals, value = argument.partition("=")
+        if name in ("--game", "--dlc"):
+            chosen[name] = value if equals else next(arguments, "")
+        else:
+            rest.append(argument)
+    sys.argv[:] = rest
+    if not chosen:
+        return
+    settings = load_settings()
+    changed = False
+    for name, key in (("--game", "game_dir"), ("--dlc", "dlc_dir")):
+        if chosen.get(name) and settings.get(key) != chosen[name]:
+            settings[key], changed = chosen[name], True
+    if changed:
+        save_settings(settings)
+
+
 if __name__ == "__main__":
+    take_folder_arguments()
     if "--play" in sys.argv[1:]:
         sys.exit(play())
     if "--build-fsr411" in sys.argv[1:]:

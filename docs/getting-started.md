@@ -40,6 +40,19 @@ menu).
 The launcher's **About** page says when a new release is out and installs it; it can also go back
 to an earlier one. Your saves and settings stay as they are.
 
+## RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com/) installs the port from these releases, checks your
+copy and plays it, using the `recomplauncher.json` inside the AppImage. Under it:
+
+- **Play** starts the game directly with the folder you picked; turning Easy Setup off for the game
+  opens this launcher instead.
+- Everything the game writes (saves, settings, the launcher's settings, the shader caches) goes in
+  RecompLauncher's own folder for the game, not in `~/.local/share/bbport`, so its backups and cloud
+  saves cover them. Saves from a normal install can be brought over with **Setup → Saves**.
+- RecompLauncher installs the updates: the **About** page does not.
+- In its Big Picture mode the game starts full screen.
+
 ## Next steps
 
 - [Play online](ONLINE.md), alone or in seamless co-op.

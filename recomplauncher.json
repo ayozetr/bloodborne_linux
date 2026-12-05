@@ -1,0 +1,77 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Bloodborne (bbport Linux)",
+  "repo": "ayozetr/bloodborne_linux",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your decrypted dump of Bloodborne with update 1.09: the game folder (CUSA…) with eboot.bin.",
+      "help": "Any retail release, with or without The Old Hunters. No game files are included.",
+      "formats": [{ "type": "folder" }],
+      "check": {
+        "file": "eboot.bin",
+        "ids": [
+          "CUSA00900", "CUSA00207", "CUSA00208", "CUSA00299", "CUSA01363",
+          "CUSA03179", "CUSA03173", "CUSA03014", "CUSA03023"
+        ]
+      }
+    },
+    {
+      "id": "dlc",
+      "label": "The Old Hunters, when your dump has it in a folder of its own (optional).",
+      "role": "dlc",
+      "optional": true,
+      "formats": [{ "type": "folder" }]
+    }
+  ],
+  "start": {
+    "program": ["Bloodborne-bbport-x86_64.AppImage"],
+    "args": ["--play", "--game={input:game}", "--dlc={input:dlc}"]
+  },
+  "saves": ["{data}/user/savedata", "{data}/user/trophies", "{data}/bbport.ini"],
+  "config": [
+    { "format": "ini", "file": [{ "path": "{data}/bbport.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "upscaler",
+      "label": "Upscaling",
+      "help": "DLSS needs an NVIDIA RTX card. FSR 3.1 works on any card.",
+      "group": "Graphics",
+      "choices": [
+        { "label": "FSR 3.1", "set": { "upscaler": "fsr3" } },
+        { "label": "DLSS", "set": { "upscaler": "dlss" } },
+        { "label": "Off", "set": { "upscaler": "off" } }
+      ],
+      "defaults": { "upscaler": "fsr3" }
+    },
+    {
+      "id": "preset",
+      "label": "Upscaling quality",
+      "help": "What the game draws at before upscaling. Native AA draws at the output's size.",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Native AA", "set": { "preset": "0" } },
+        { "label": "Quality", "set": { "preset": "1" } },
+        { "label": "Balanced", "set": { "preset": "2" } },
+        { "label": "Performance", "set": { "preset": "3" } },
+        { "label": "Ultra Performance", "set": { "preset": "4" } }
+      ],
+      "defaults": { "preset": "0" }
+    },
+    {
+      "id": "show_fps",
+      "label": "Frame rate counter",
+      "group": "Graphics",
+      "choices": [
+        { "label": "Off", "set": { "show_fps": "0" } },
+        { "label": "On", "set": { "show_fps": "1" } }
+      ],
+      "defaults": { "show_fps": "0" }
+    }
+  ],
+  "system": {
+    "linux": { "graphics": { "vulkan": "1.3" } }
+  }
+}

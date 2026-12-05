@@ -703,7 +703,7 @@ Logs, dumps, traces, probes and experiments, for finding bugs. Most cost frame t
 | `BB_WRITE_VERIFY` | =1: page protection to catch writes nothing announced |
 | `BB_ZERO_SCAN` | =seconds: that long after the first mapping, how much direct memory is zero |
 
-## Internal (44)
+## Internal (45)
 
 Passed between the launchers, run.py / run.sh and the game. Not meant to be set by hand.
 
@@ -731,6 +731,7 @@ Passed between the launchers, run.py / run.sh and the game. Not meant to be set 
 | `BB_IMAGE_SHAPES` | the package's image shapes list for spare images (set by run.py) |
 | `BB_INTERNAL_HEIGHT` | the game's internal screen height (default 1080; set by run.py) |
 | `BB_INTERNAL_WIDTH` | the game's internal screen width (default 1920; set by run.py) |
+| `BB_LAUNCHER_CONFIG` | the launcher's settings folder in place of ~/.config/bbport-launcher (set by the AppImage under RecompLauncher) |
 | `BB_LIVE_RES` | =1: render resolution changes live (set by run.py) |
 | `BB_MODS_CONFIG` | the mods list (default <data>/mods.json) |
 | `BB_MODS_DIR` | the folder of enabled mods' files (set by run.py) |

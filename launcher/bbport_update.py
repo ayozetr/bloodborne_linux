@@ -93,7 +93,8 @@ def releases(url=RELEASES_API, timeout=10):
 def running_appimage():
     """The AppImage this launcher runs from, when it is one and can be replaced."""
     path = os.environ.get("APPIMAGE")
-    if not path:
+    # Under RecompLauncher (#66) it installs every release itself: the port never replaces itself.
+    if not path or os.environ.get("RECOMPLAUNCHER") == "1":
         return None
     path = Path(path)
     return path if path.is_file() and os.access(path.parent, os.W_OK) else None

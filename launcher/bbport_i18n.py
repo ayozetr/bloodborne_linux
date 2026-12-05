@@ -727,6 +727,7 @@ EN = {
         "Updates",
     "Проверять обновления при запуске":
         "Check for updates at start",
+    'Обновления устанавливает RecompLauncher': 'RecompLauncher installs the updates',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "Asks GitHub for the latest release; nothing is downloaded without asking you",
     "Последняя версия":
@@ -1791,6 +1792,7 @@ PT_BR = {
         "Atualizações",
     "Проверять обновления при запуске":
         "Procurar atualizações ao abrir",
+    'Обновления устанавливает RecompLauncher': 'O RecompLauncher instala as atualizações',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "Consulta o GitHub pela última versão publicada; nada é baixado sem a sua permissão",
     "Последняя версия":
@@ -2819,6 +2821,7 @@ ES = {
         "Actualizaciones",
     "Проверять обновления при запуске":
         "Buscar actualizaciones al abrir",
+    'Обновления устанавливает RecompLauncher': 'RecompLauncher instala las actualizaciones',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "Consulta en GitHub la última versión publicada; no se descarga nada sin que lo digas",
     "Последняя версия":
@@ -3847,6 +3850,7 @@ IT = {
         "Aggiornamenti",
     "Проверять обновления при запуске":
         "Cerca aggiornamenti all'avvio",
+    'Обновления устанавливает RecompLauncher': 'Gli aggiornamenti li installa RecompLauncher',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "Chiede a GitHub l'ultima versione pubblicata; non si scarica nulla senza il tuo consenso",
     "Последняя версия":
@@ -4875,6 +4879,7 @@ FR = {
         "Mises à jour",
     "Проверять обновления при запуске":
         "Rechercher les mises à jour au démarrage",
+    'Обновления устанавливает RecompLauncher': 'RecompLauncher installe les mises à jour',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "Demande à GitHub la dernière version publiée ; rien n'est téléchargé sans votre accord",
     "Последняя версия":
@@ -5903,6 +5908,7 @@ DE = {
         "Updates",
     "Проверять обновления при запуске":
         "Beim Start nach Updates suchen",
+    'Обновления устанавливает RecompLauncher': 'RecompLauncher installiert die Updates',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "Fragt GitHub nach der neuesten Version; ohne deine Zustimmung wird nichts heruntergeladen",
     "Последняя версия":
@@ -6895,6 +6901,7 @@ ZH_CN = {
         "更新",
     "Проверять обновления при запуске":
         "启动时检查更新",
+    'Обновления устанавливает RecompLauncher': '更新由 RecompLauncher 安装',
     "Спрашивает GitHub о последнем выпуске; ничего не скачивается без вашего согласия":
         "向 GitHub 查询最新发布版本；未经你同意不会下载任何内容",
     "Последняя версия":
