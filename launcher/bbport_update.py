@@ -14,7 +14,7 @@ import re
 import tempfile
 import urllib.request
 
-VERSION = "0.70-linux.10"
+VERSION = "0.70-linux.11"
 
 
 def _build():
