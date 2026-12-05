@@ -184,6 +184,120 @@ std::vector<std::filesystem::path> NgxDirectories() {
     return found;
 }
 
+#ifdef __linux__
+bool IsAscii(const std::string& text) {
+    return std::all_of(text.begin(), text.end(),
+                       [](char c) { return static_cast<unsigned char>(c) < 0x80; });
+}
+
+/// A folder of the player's whose path is ASCII, for NVIDIA's libraries; empty: none.
+std::filesystem::path AsciiStagingRoot() {
+    std::vector<std::filesystem::path> candidates{UserDlssDirectory() / "ngx"};
+    if (const char* cache = std::getenv("XDG_CACHE_HOME"); cache && cache[0] == '/') {
+        candidates.push_back(std::filesystem::path{cache} / "bbport" / "dlss");
+    }
+    if (const char* home = std::getenv("HOME"); home && home[0] == '/') {
+        candidates.push_back(std::filesystem::path{home} / ".cache" / "bbport" / "dlss");
+    }
+    if (const char* runtime = std::getenv("XDG_RUNTIME_DIR"); runtime && runtime[0] == '/') {
+        candidates.push_back(std::filesystem::path{runtime} / "bbport-dlss");
+    }
+    for (const auto& candidate : candidates) {
+        std::error_code error;
+        if (IsAscii(candidate.string()) && (std::filesystem::create_directories(candidate, error),
+                                            std::filesystem::is_directory(candidate, error))) {
+            return candidate;
+        }
+    }
+    return {};
+}
+
+bool IsNgxLibrary(const std::string& name) {
+    return name.starts_with(NgxPrefix) || name.starts_with(NgxFrameGenPrefix);
+}
+
+/// The folder NGX is given for one holding NVIDIA's libraries. NGX turns each folder it searches
+/// into bytes itself and loses a non-ASCII one (an accent, Chinese, ...): it found no library and
+/// DLSS said "this GPU or driver does not support DLSS". A UTF-8 locale does not help, nor a
+/// symbolic link (NGX follows it): such a folder's libraries are hard-linked (copied across file
+/// systems) into an ASCII folder of the player's, kept the same as the source (an older library
+/// left there would be loaded in its place). Idea: LanternEngine PR #104 (RockingSisyphus).
+std::filesystem::path NgxSearchDirectory(const std::filesystem::path& directory, size_t index) {
+    if (IsAscii(directory.string())) {
+        return directory;
+    }
+    const auto root = AsciiStagingRoot();
+    if (root.empty()) {
+        std::printf("DLSS: %s has non-ASCII characters and no ASCII folder was found to put "
+                    "NVIDIA's libraries in: move the game to a folder without them\n",
+                    directory.string().c_str());
+        return directory;
+    }
+    const auto staged = root / std::to_string(index);
+    std::error_code error;
+    std::filesystem::create_directories(staged, error);
+    std::vector<std::filesystem::path> sources;
+    for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
+        if (IsNgxLibrary(entry.path().filename().string())) {
+            sources.push_back(entry.path());
+        }
+    }
+    for (const auto& entry : std::filesystem::directory_iterator(staged, error)) {
+        const auto name = entry.path().filename().string();
+        if (IsNgxLibrary(name) && std::none_of(sources.begin(), sources.end(), [&](const auto& s) {
+                return s.filename() == entry.path().filename();
+            })) {
+            std::filesystem::remove(entry.path(), error);
+        }
+    }
+    bool staged_all = !sources.empty();
+    for (const auto& source : sources) {
+        const auto target = staged / source.filename();
+        std::error_code same_error;
+        if (std::filesystem::equivalent(source, target, same_error)) {
+            continue;
+        }
+        std::error_code size_error, time_error, target_time_error;
+        if (std::filesystem::file_size(source, size_error) ==
+                std::filesystem::file_size(target, same_error) &&
+            !size_error && !same_error &&
+            std::filesystem::last_write_time(source, time_error) ==
+                std::filesystem::last_write_time(target, target_time_error) &&
+            !time_error && !target_time_error) {
+            continue; // a copy made by an earlier start
+        }
+        std::filesystem::remove(target, error);
+        std::error_code link_error;
+        std::filesystem::create_hard_link(source, target, link_error);
+        if (link_error) {
+            std::error_code copy_error;
+            std::filesystem::copy_file(source, target,
+                                       std::filesystem::copy_options::overwrite_existing,
+                                       copy_error);
+            if (copy_error) {
+                staged_all = false;
+                continue;
+            }
+            std::filesystem::last_write_time(
+                target, std::filesystem::last_write_time(source, time_error), time_error);
+        }
+    }
+    if (!staged_all) {
+        std::printf("DLSS: %s has non-ASCII characters and NVIDIA's libraries could not be put "
+                    "in %s\n",
+                    directory.string().c_str(), staged.string().c_str());
+        return directory;
+    }
+    std::printf("DLSS: %s has non-ASCII characters: NGX searches %s (same libraries)\n",
+                directory.string().c_str(), staged.string().c_str());
+    return staged;
+}
+#else
+std::filesystem::path NgxSearchDirectory(const std::filesystem::path& directory, size_t) {
+    return directory;
+}
+#endif
+
 bool HasNgxFrameGenAnywhere() {
     for (const auto& directory : {UserDlssDirectory(), ExecutableDirectory()}) {
         if (HasNgxFrameGen(directory)) {
@@ -317,8 +431,8 @@ Dlss::Dlss() : impl{std::make_unique<Impl>()} {
         const auto directories = NgxDirectories();
         std::vector<std::wstring> storage;
         std::vector<const wchar_t*> pointers;
-        for (const auto& directory : directories) {
-            storage.push_back(directory.wstring());
+        for (size_t index = 0; index < directories.size(); ++index) {
+            storage.push_back(NgxSearchDirectory(directories[index], index).wstring());
         }
         for (const auto& text : storage) {
             pointers.push_back(text.c_str());
@@ -327,7 +441,8 @@ Dlss::Dlss() : impl{std::make_unique<Impl>()} {
                                                      data.wstring().c_str(), BridgeLog) != 0;
     } else {
         configured =
-            impl->api->Configure(ngx.wstring().c_str(), data.wstring().c_str(), BridgeLog) != 0;
+            impl->api->Configure(NgxSearchDirectory(ngx, 0).wstring().c_str(),
+                                 data.wstring().c_str(), BridgeLog) != 0;
     }
     if (!configured) {
         impl->Disable("bridge configuration failed");

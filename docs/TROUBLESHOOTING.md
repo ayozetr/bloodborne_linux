@@ -37,6 +37,10 @@ The log says why, on a line `DLSS: unavailable (...)`; the game then uses anothe
 - DLSS Frame Generation needs a GeForce RTX 40 or newer; on older cards the log says so and DLSS
   itself still works.
 - From the repository, DLSS needs `bash tools/build_dlss.sh` once after `build.sh`.
+- NVIDIA's NGX loses a folder with non-ASCII characters in its path (an accent, Chinese, ...)
+  and then finds no library (`this GPU or driver does not support DLSS`). Since 0.70-linux.11 the
+  port hard-links (or copies) NVIDIA's libraries into an ASCII folder of yours first: the log
+  says `DLSS: ... has non-ASCII characters: NGX searches ...`.
 
 ## Spanish shows the Latin American text (or the other way round)
 
