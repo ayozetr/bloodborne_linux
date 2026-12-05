@@ -411,7 +411,9 @@ if [[ ${BB_STEAM_OVERLAY:-} != 0 && ! -f ${BB_STEAM_OVERLAY:-} && -n ${SteamGame
             [[ $variable == LD_PRELOAD=* ]] && preload+=" ${variable#*=}"
         done 2>/dev/null < "/proc/$pid/environ" || true
         for library in ${preload//:/ }; do
-            [[ $library == */ubuntu12_64/gameoverlayrenderer.so && -f $library ]] && BB_STEAM_OVERLAY=$library
+            # ubuntu12_64/: older Steam clients; steamrt64/: current ones (#67).
+            [[ $library == */@(ubuntu12_64|steamrt64)/gameoverlayrenderer.so && -f $library ]] &&
+                BB_STEAM_OVERLAY=$library
         done
         { stat=$(< "/proc/$pid/stat"); } 2>/dev/null || break
         stat=${stat##*) }

@@ -34,16 +34,22 @@ static void drop(const char* name) {
 
 // The 64-bit Steam overlay among Steam's LD_PRELOAD entries (separated by ':' or ' '), saved as
 // BB_STEAM_OVERLAY for run.sh: only the game loads it (#77, #217); the launcher stays without it.
+// Older Steam clients inject it from ubuntu12_64/, current ones from steamrt64/ (#67).
 static void keep_steam_overlay(void) {
     const char* preload = getenv("LD_PRELOAD");
     if (!preload || getenv("BB_STEAM_OVERLAY")) {
         return;
     }
-    static const char wanted[] = "ubuntu12_64/gameoverlayrenderer.so";
-    const size_t wanted_size = sizeof wanted - 1;
+    static const char* const wanted[] = {"/ubuntu12_64/gameoverlayrenderer.so",
+                                         "/steamrt64/gameoverlayrenderer.so"};
     for (const char* p = preload; *p;) {
         size_t n = strcspn(p, ": ");
-        if (n >= wanted_size && n < 4096 && memcmp(p + n - wanted_size, wanted, wanted_size) == 0) {
+        int match = 0;
+        for (size_t i = 0; i < sizeof wanted / sizeof wanted[0]; ++i) {
+            const size_t size = strlen(wanted[i]);
+            match |= n >= size && memcmp(p + n - size, wanted[i], size) == 0;
+        }
+        if (match && n < 4096) {
             char path[4096];
             memcpy(path, p, n);
             path[n] = '\0';
