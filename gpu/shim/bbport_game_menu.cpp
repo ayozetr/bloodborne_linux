@@ -19,6 +19,7 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 #include <SDL3/SDL_events.h>
 
@@ -679,11 +680,51 @@ void* PS4_SYSV_ABI QuitFactory(void* out, void* arg) {
     SDL_PushEvent(&event);
     return Factory(out, arg, reinterpret_cast<void*>(&Content<0>), 0);
 }
-/// In the world: the game's Exit Game, with its question as ours, and the quit armed.
+/// Exit Game's Yes: the question's functor (vtable ExitYesTable) runs its slot 2 (ExitYes), which
+/// asks the game for the title. The slot is in the game's data, so it is swapped for ExitYesHook
+/// once Exit to desktop is first chosen. The quit used to be armed when the question opened:
+/// answered No, it stayed armed for two minutes, and a warp in that time closed the game at its
+/// loading screen (#68).
+constexpr u64 ExitYesTable = 0x5344a10;
+constexpr u64 ExitYes = 0x1c0d050;
+using ExitYesFn = u64(PS4_SYSV_ABI*)(void*, u64, u64, u64, u64, u64);
+ExitYesFn exit_yes_original = nullptr;
+/// Set when the question is ours (Exit to desktop), cleared by the game's own Exit Game.
+std::atomic<bool> exit_ours{false};
+
+u64 PS4_SYSV_ABI ExitYesHook(void* self, u64 a1, u64 a2, u64 a3, u64 a4, u64 a5) {
+    if (exit_ours.exchange(false) && runtime_quit_arm) {
+        runtime_quit_arm(1);
+    }
+    return exit_yes_original(self, a1, a2, a3, a4, a5);
+}
+
+/// The Yes slot hooked (true), or left alone when it holds something else (another executable).
+bool HookExitYes() {
+    auto** slot = reinterpret_cast<void**>(image_base + ExitYesTable + 2 * sizeof(void*));
+    if (*slot == reinterpret_cast<void*>(&ExitYesHook)) {
+        return true;
+    }
+    if (reinterpret_cast<u64>(*slot) != image_base + ExitYes) {
+        static bool told = false;
+        if (!std::exchange(told, true)) {
+            std::printf("Game menu: Exit Game's Yes not found, Exit to desktop is armed at its "
+                        "question\n");
+        }
+        return false;
+    }
+    exit_yes_original = reinterpret_cast<ExitYesFn>(*slot);
+    *slot = reinterpret_cast<void*>(&ExitYesHook);
+    return true;
+}
+
+/// In the world: the game's Exit Game, with its question as ours; its Yes arms the quit.
 thread_local bool asking_exit = false;
 void* PS4_SYSV_ABI SaveQuitFactory(void* out, void* arg) {
     std::printf("Game menu: exit to desktop, through Exit Game (it saves)\n");
-    if (runtime_quit_arm) {
+    if (HookExitYes()) {
+        exit_ours = true;
+    } else if (runtime_quit_arm) {
         runtime_quit_arm(1);
     }
     using Factory = void* (PS4_SYSV_ABI*)(void*, void*);
@@ -723,8 +764,9 @@ const char16_t* PS4_SYSV_ABI LookupHook(void* repository, u32 table, u32 categor
         if (asking_exit && exit_question) {
             return TextOf(exit_question);
         }
+        exit_ours = false; // the game's own Exit Game: back to the title only
         if (runtime_quit_arm) {
-            runtime_quit_arm(0); // the game's own Exit Game: back to the title only
+            runtime_quit_arm(0);
         }
     }
     if (category == TextName && id >= TitleItemFirst && id <= TitleItemLast && runtime_quit_at_title) {

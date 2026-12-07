@@ -99,7 +99,7 @@ void runtime_file_report(void);
 void runtime_file_configure(const char *app0, const char *user);
 int runtime_file_mount(const char *guest, const char *host);
 void runtime_file_unmount(const char *guest);
-/* Exit to desktop from the world (runtime_services.c): armed by the game menu's entry, the game
+/* Exit to desktop from the world (runtime_services.c): armed by its question's Yes, the game
  * closes once it is back at the title with its save written. */
 void runtime_quit_arm(int on);
 void runtime_quit_at_title(void);
