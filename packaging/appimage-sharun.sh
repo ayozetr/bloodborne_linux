@@ -164,11 +164,15 @@ pkgextract=$(ls "$root/out/pkgextract/bin/pkgextract" 2>/dev/null || true)
 # button asked for a compiler, CMake, SPIRV-Tools and git, which an image-based system (Bazzite,
 # SteamOS) does not let the user install without layering packages onto it.
 bash "$root/tools/fsr4cap/build_tools.sh" "$root/out/fsr4cap-tools"
+# RecompAchievements (bb-rca and the game, librecompachievements) loads libcurl when it
+# first sends a request: bundled, since the image's loader does not look in the host's folders.
 "$quick" \
-    "$root/out/bb-probe" "$root/out/bb-gpu-capabilities" ${net:+"$net"} ${pkgextract:+"$pkgextract"} \
+    "$root/out/bb-probe" "$root/out/bb-gpu-capabilities" "$root/out/bb-rca" \
+    ${net:+"$net"} ${pkgextract:+"$pkgextract"} \
     "$root/out/fsr4cap-tools/dxil-spirv/build/dxil-spirv" "$(command -v spirv-dis)" "$(command -v spirv-as)" \
     "$(command -v python3)" "$(command -v vulkaninfo)" \
     /usr/lib/libgtk-4.so* /usr/lib/libadwaita-1.so* /usr/lib/libgirepository-*.so* \
+    /usr/lib/libcurl.so.4 \
     "$pydyn"/_ssl.*.so "$pydyn"/_hashlib.*.so "$pil"/_imaging.*.so "$pil"/_imagingft.*.so
 
 # quick-sharun's OpenGL and Vulkan deployment copies every libEGL*/libGLX* and every ICD manifest

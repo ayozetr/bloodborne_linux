@@ -277,6 +277,36 @@ if (OpenSSL_FOUND)
 else()
     message(STATUS "Trophy names: off (OpenSSL's libcrypto missing; unlocks shown by number)")
 endif()
+# RecompAchievements (opt-in; shim/bbport_rca.cpp and the launcher's bb-rca):
+# librecompachievements (MIT OR Apache-2.0, third_party/librecompachievements) linked in
+# statically. Only a build given the game's ID and key (releases; the key is never committed)
+# reaches the platform; any other build plays without achievements.
+set(BB_RCA_GAME_ID "" CACHE STRING "RecompAchievements game ID")
+set(BB_RCA_GAME_KEY "" CACHE STRING "RecompAchievements game key (release builds only)")
+set(RCA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(RCA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(RCA_INSTALL OFF CACHE BOOL "" FORCE)
+set(bb_shared_libs ${BUILD_SHARED_LIBS})
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory(third_party/librecompachievements EXCLUDE_FROM_ALL)
+set(BUILD_SHARED_LIBS ${bb_shared_libs})
+# Its sources are C++17: under this project's C++23 std::filesystem::path::u8string() returns
+# std::u8string, which they don't build with.
+set_target_properties(rca_core rca PROPERTIES CXX_STANDARD 17 POSITION_INDEPENDENT_CODE ON)
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../launcher/bbport_update.py bb_version_line REGEX "^VERSION = ")
+string(REGEX REPLACE "^VERSION = \"([^\"]*)\".*" "\\1" BB_RCA_VERSION "${bb_version_line}")
+set(bb_rca_definitions BB_RCA_GAME_ID="${BB_RCA_GAME_ID}" BB_RCA_GAME_KEY="${BB_RCA_GAME_KEY}"
+    BB_RCA_VERSION="${BB_RCA_VERSION}")
+set_source_files_properties(shim/bbport_rca.cpp PROPERTIES COMPILE_DEFINITIONS "${bb_rca_definitions}")
+target_link_libraries(bbgpu PRIVATE rca::rca)
+add_executable(bb-rca rca/bb_rca.c)
+target_compile_definitions(bb-rca PRIVATE ${bb_rca_definitions})
+target_link_libraries(bb-rca PRIVATE rca::rca)
+if (BB_RCA_GAME_KEY)
+    message(STATUS "RecompAchievements: on (game key given)")
+else()
+    message(STATUS "RecompAchievements: no game key (achievements only against BB_RCA_API_URL)")
+endif()
 target_link_libraries(bbgpu PUBLIC Vulkan::Headers fmt::fmt Boost::headers magic_enum::magic_enum
     tsl::robin_map GPUOpen::VulkanMemoryAllocator PkgConfig::XXHASH PkgConfig::SDL3 PkgConfig::FFMPEG miniz::miniz Zydis::Zydis sirit)
 if (NOT WIN32)

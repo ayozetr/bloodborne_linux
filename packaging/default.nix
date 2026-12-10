@@ -16,7 +16,7 @@ let
     ++ lib.optional fsr411 "fsr4_411";
   # Only what the package needs (the tree also holds builds, profiles and captures).
   wanted = [
-    "run.sh" "VERSION" "LICENSE" "NOTICE" "shader_recipes.bin" "image_shapes.txt" "out" "out/bb-probe" "out/bb-gpu-capabilities" "out/gpu" "out/gpu/libbbgpu.so" "tools"
+    "run.sh" "VERSION" "LICENSE" "NOTICE" "shader_recipes.bin" "image_shapes.txt" "out" "out/bb-probe" "out/bb-gpu-capabilities" "out/bb-rca" "out/gpu" "out/gpu/libbbgpu.so" "tools"
   ] ++ assetDirs;
   # DLSS (a build with DLSS_SDK_ROOT): the bridge, NVIDIA's runtime library and its license, as
   # NVIDIA's RTX SDK license allows in an application. Without them the launcher lets the player
@@ -235,10 +235,11 @@ pkgs.stdenv.mkDerivation {
     sed -i 's/^    //' $out/share/metainfo/bbport.appdata.xml
     install -m755 out/bb-probe $d/bin/bb-probe
     install -m755 out/bb-gpu-capabilities $d/bin/bb-gpu-capabilities
+    install -m755 out/bb-rca $d/bin/bb-rca
     install -Dm755 out/gpu/libbbgpu.so $d/bin/gpu/libbbgpu.so
     # Their debug info names the build environment's headers (the full GCC, Vulkan headers): Nix
     # took those for dependencies, ~300 MB. Symbols stay (crash reports).
-    ${pkgs.binutils-unwrapped}/bin/strip --strip-debug $d/bin/bb-probe $d/bin/bb-gpu-capabilities
+    ${pkgs.binutils-unwrapped}/bin/strip --strip-debug $d/bin/bb-probe $d/bin/bb-gpu-capabilities $d/bin/bb-rca
     # The online module (gpu/bbnet20), when the build has it.
     if [ -f out/gpu/libbbnet20.so ]; then
       install -Dm755 out/gpu/libbbnet20.so $d/bin/gpu/libbbnet20.so

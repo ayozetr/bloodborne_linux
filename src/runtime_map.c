@@ -158,5 +158,9 @@ int runtime_map_location(BbMapLocation *out) {
 }
 int runtime_map_player_in_world(uintptr_t image) {
     BbMapLocation loc;
-    return image && location_at(image+0x553e878,&loc);
+    return runtime_map_location_in(image,&loc);
+}
+int runtime_map_location_in(uintptr_t image,BbMapLocation *out) {
+    if (out) memset(out,0,sizeof(*out));
+    return image && location_at(image+0x553e878,out);
 }

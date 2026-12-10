@@ -1064,6 +1064,24 @@ EN = {
     'Свободная камера (Cross + L3)': 'Free camera (Cross + L3)',
     'Скорость камеры (стик) по горизонтали': 'Stick camera speed, horizontal',
     'Скорость камеры (стик) по вертикали': 'Stick camera speed, vertical',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        'The trophies the game unlocks also earn achievements on recompachievements.org, for the linked account',
+    'Получать достижения':
+        'Earn achievements',
+    'Недоступно в этой сборке':
+        'Not available in this build',
+    'Не привязана':
+        'Not linked',
+    'Привязать':
+        'Link',
+    'Привязана':
+        'Linked',
+    'Отвязать':
+        'Unlink',
+    'Введите код {code} на {url}':
+        'Enter the code {code} at {url}',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        'Could not link: the code expired, was denied, or there is no connection',
 }
 
 PT_BR = {
@@ -2180,6 +2198,24 @@ PT_BR = {
     'Свободная камера (Cross + L3)': 'Câmera livre (Cross + L3)',
     'Скорость камеры (стик) по горизонтали': 'Velocidade da câmera (analógico), horizontal',
     'Скорость камеры (стик) по вертикали': 'Velocidade da câmera (analógico), vertical',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        'Os troféus que o jogo desbloqueia também dão conquistas no recompachievements.org, para a conta vinculada',
+    'Получать достижения':
+        'Ganhar conquistas',
+    'Недоступно в этой сборке':
+        'Indisponível nesta versão',
+    'Не привязана':
+        'Não vinculada',
+    'Привязать':
+        'Vincular',
+    'Привязана':
+        'Vinculada',
+    'Отвязать':
+        'Desvincular',
+    'Введите код {code} на {url}':
+        'Digite o código {code} em {url}',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        'Não foi possível vincular: o código expirou, foi recusado ou não há conexão',
 }
 
 
@@ -3211,6 +3247,24 @@ ES = {
     'Свободная камера (Cross + L3)': 'Cámara libre (Cross + L3)',
     'Скорость камеры (стик) по горизонтали': 'Velocidad de la cámara (stick), horizontal',
     'Скорость камеры (стик) по вертикали': 'Velocidad de la cámara (stick), vertical',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        'Los trofeos que desbloquea el juego también dan logros en recompachievements.org, para la cuenta vinculada',
+    'Получать достижения':
+        'Conseguir logros',
+    'Недоступно в этой сборке':
+        'No disponible en esta versión',
+    'Не привязана':
+        'Sin vincular',
+    'Привязать':
+        'Vincular',
+    'Привязана':
+        'Vinculada',
+    'Отвязать':
+        'Desvincular',
+    'Введите код {code} на {url}':
+        'Introduce el código {code} en {url}',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        'No se pudo vincular: el código caducó, se rechazó o no hay conexión',
 }
 
 
@@ -4242,6 +4296,24 @@ IT = {
     'Свободная камера (Cross + L3)': 'Telecamera libera (Cross + L3)',
     'Скорость камеры (стик) по горизонтали': 'Velocità della telecamera (levetta), orizzontale',
     'Скорость камеры (стик) по вертикали': 'Velocità della telecamera (levetta), verticale',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        "I trofei sbloccati dal gioco danno anche obiettivi su recompachievements.org, per l'account collegato",
+    'Получать достижения':
+        'Ottieni obiettivi',
+    'Недоступно в этой сборке':
+        'Non disponibile in questa versione',
+    'Не привязана':
+        'Non collegato',
+    'Привязать':
+        'Collega',
+    'Привязана':
+        'Collegato',
+    'Отвязать':
+        'Scollega',
+    'Введите код {code} на {url}':
+        'Inserisci il codice {code} su {url}',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        'Collegamento non riuscito: il codice è scaduto, è stato rifiutato o manca la connessione',
 }
 
 
@@ -5273,6 +5345,24 @@ FR = {
     'Свободная камера (Cross + L3)': 'Caméra libre (Cross + L3)',
     'Скорость камеры (стик) по горизонтали': 'Vitesse de la caméra (stick), horizontale',
     'Скорость камеры (стик) по вертикали': 'Vitesse de la caméra (stick), verticale',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        'Les trophées que le jeu débloque donnent aussi des succès sur recompachievements.org, pour le compte associé',
+    'Получать достижения':
+        'Obtenir des succès',
+    'Недоступно в этой сборке':
+        'Indisponible dans cette version',
+    'Не привязана':
+        'Non associé',
+    'Привязать':
+        'Associer',
+    'Привязана':
+        'Associé',
+    'Отвязать':
+        'Dissocier',
+    'Введите код {code} на {url}':
+        'Saisissez le code {code} sur {url}',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        "Association impossible : le code a expiré, a été refusé ou il n'y a pas de connexion",
 }
 
 
@@ -6304,6 +6394,24 @@ DE = {
     'Свободная камера (Cross + L3)': 'Freie Kamera (Cross + L3)',
     'Скорость камеры (стик) по горизонтали': 'Kamerageschwindigkeit (Stick), horizontal',
     'Скорость камеры (стик) по вертикали': 'Kamerageschwindigkeit (Stick), vertikal',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        'Die Trophäen, die das Spiel freischaltet, bringen auch Erfolge auf recompachievements.org, für das verknüpfte Konto',
+    'Получать достижения':
+        'Erfolge sammeln',
+    'Недоступно в этой сборке':
+        'In diesem Build nicht verfügbar',
+    'Не привязана':
+        'Nicht verknüpft',
+    'Привязать':
+        'Verknüpfen',
+    'Привязана':
+        'Verknüpft',
+    'Отвязать':
+        'Trennen',
+    'Введите код {code} на {url}':
+        'Gib den Code {code} auf {url} ein',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        'Verknüpfen fehlgeschlagen: Der Code ist abgelaufen, wurde abgelehnt oder es gibt keine Verbindung',
 }
 
 
@@ -7304,6 +7412,24 @@ ZH_CN = {
     'Свободная камера (Cross + L3)': '自由镜头（Cross + L3）',
     'Скорость камеры (стик) по горизонтали': '摇杆镜头速度（水平）',
     'Скорость камеры (стик) по вертикали': '摇杆镜头速度（垂直）',
+    'Трофеи, которые открывает игра, дают и достижения на recompachievements.org, для привязанной учётной записи':
+        '游戏解锁的奖杯也会在 recompachievements.org 上为已关联的账户解锁成就',
+    'Получать достижения':
+        '获取成就',
+    'Недоступно в этой сборке':
+        '此版本不可用',
+    'Не привязана':
+        '未关联',
+    'Привязать':
+        '关联',
+    'Привязана':
+        '已关联',
+    'Отвязать':
+        '取消关联',
+    'Введите код {code} на {url}':
+        '请在 {url} 输入代码 {code}',
+    'Не удалось привязать: код истёк, отклонён или нет сети':
+        '无法关联：代码已过期、被拒绝或没有网络连接',
 }
 
 # Translations by language code; Russian is the key itself. Strings missing in a translation

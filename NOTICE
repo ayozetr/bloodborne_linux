@@ -34,3 +34,5 @@ Code bbport is built on, with its own notices kept in its files:
   tools/fsr4cap/ffx, with AMD's notices.
 - The libraries in gpu/third_party (sirit, imgui, half, httplib, fsr-vulkan and others), each under
   its own license in its folder.
+- librecompachievements (gpu/third_party/librecompachievements, MIT OR Apache-2.0), the
+  RecompAchievements SDK (https://github.com/RecompAchievements-org/librecompachievements).

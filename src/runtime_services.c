@@ -461,11 +461,13 @@ static ABI int32_t trophy_handle(int32_t *handle) {
 static ABI int32_t trophy_register(int32_t ctx,int32_t handle,uint64_t options) {
     (void)ctx; (void)handle; (void)options;
     trophy_first_call("sceNpTrophyRegisterContext");
+    bbgpu_rca_start(runtime_file_user_dir());
     return 0;
 }
 static ABI int32_t trophy_unlock(int32_t ctx,int32_t handle,int32_t id,int32_t *platinum) {
     (void)ctx; (void)handle;
     trophy_first_call("sceNpTrophyUnlockTrophy");
+    bbgpu_rca_trophy(id);
     /* Also 0.7's history, user/trophies.jsonl (with the time); a failed write never affects the game. */
     if (trophy_store_append(runtime_file_user_dir(),trophy_store_title_id(),id))
         fprintf(stderr,"Runtime: trophy %d not recorded in " TROPHY_STORE_FILE "\n",id);

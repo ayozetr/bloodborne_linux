@@ -274,6 +274,7 @@ DEFAULTS = {
     "steam_overlay": True,
     # The PS4's trophy key (shadPS4's TrophyKey): the trophies' names (scripts/trophies.py).
     "trophy_key": "",
+    "rca_achievements": False,
     # Co-op (Multiplayer, Online tab): off by default; Seamless Hunt's server and The Hunter's Dream.
     # online_server_kind: "own", "seamlesshunt" or "thd" (docs/SERVER.md); unset or the old "public"
     # (shadPS4's server, which signs this port out), online.server_kind gives Seamless Hunt.
@@ -766,6 +767,8 @@ def game_environment(s):
     env["BB_GESTURES_NO_MOTION"] = "1" if s.get("gestures_no_motion") else "0"
     if s.get("trophy_key", "").strip():
         env["BB_TROPHY_KEY"] = s["trophy_key"].strip()
+    if s.get("rca_achievements"):
+        env["BB_RCA_ACHIEVEMENTS"] = "1"
     if s.get("online") and online_module():
         env.update(online.environment(s))
     env.update(atlas_environment(s))
@@ -2539,6 +2542,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         s["steam_overlay"] = self.steam_overlay_row.get_active()
         s["gestures_no_motion"] = self.gestures_row.get_active()
         s["trophy_key"] = self.trophy_key_row.get_text().strip()
+        s["rca_achievements"] = self.rca_row.get_active()
         s["online"] = self.online_row.get_active()
         s.update(self.online_settings())
         s["atlas"] = self.atlas_row.get_active()
@@ -3680,6 +3684,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.trophy_key_row.connect("apply", lambda _row: (self.store(), self.refresh_trophies()))
         key.add(self.trophy_key_row)
         page.add(key)
+        page.add(self.build_rca_group())
         self.trophy_group = Adw.PreferencesGroup(title=tr("Трофеи"), description=tr(
             "Записываются, когда игра их открывает, и показываются в игре"))
         # The ⋮ menu marks trophies earned on a PS4 (a save carried over): a check per trophy,
@@ -3712,6 +3717,98 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.trophy_shown = (None, None)
         self.trophy_seen = None  # a new page shows its list on the first visit
         return page
+
+    # RecompAchievements: the game's trophies earn the linked account's achievements
+    # (gpu/shim/bbport_rca.cpp); bb-rca links the account, its token kept in the
+    # user folder.
+
+    def rca_tool(self, *args):
+        tool = PORT_DIR / ("bin" if PACKAGED else "out") / "bb-rca"
+        return [str(tool), *args, "--user", str(self.user_dir())]
+
+    def build_rca_group(self):
+        group = Adw.PreferencesGroup(title="RecompAchievements", description=tr(
+            "Трофеи, которые открывает игра, дают и достижения на recompachievements.org, "
+            "для привязанной учётной записи"))
+        self.rca_row = Adw.SwitchRow(title=tr("Получать достижения"),
+                                              active=self.settings.get("rca_achievements", False))
+        group.add(self.rca_row)
+        self.rca_account = Adw.ActionRow(title=tr("Учётная запись"))
+        self.rca_button = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.rca_button.connect("clicked", self.on_rca_button)
+        self.rca_account.add_suffix(self.rca_button)
+        group.add(self.rca_account)
+        self.rca_link = None  # bb-rca link while the player approves
+        self.rca_state = None
+        self.refresh_rca()
+        return group
+
+    def refresh_rca(self, problem=None):
+        """The account row from bb-rca status (reads the token; no network)."""
+        try:
+            run = subprocess.run(self.rca_tool("status"), capture_output=True, text=True,
+                                 timeout=10)
+            state = run.stdout.strip() or "unavailable"
+        except (OSError, subprocess.SubprocessError):
+            state = "unavailable"
+        self.rca_state = state
+        available = state in ("linked", "unlinked")
+        self.rca_row.set_sensitive(available)
+        self.rca_button.set_visible(available)
+        self.rca_button.set_sensitive(True)
+        self.rca_button.set_label(tr("Отвязать") if state == "linked" else tr("Привязать"))
+        self.rca_account.set_subtitle(
+            problem or (tr("Привязана") if state == "linked" else tr("Не привязана") if available
+                        else tr("Недоступно в этой сборке")))
+        return False
+
+    def on_rca_button(self, _button):
+        if self.rca_link:  # Cancel: the code is dropped
+            self.rca_link.terminate()
+            return
+        if self.rca_state == "linked":
+            self.rca_button.set_sensitive(False)
+
+            def unlink():
+                try:
+                    subprocess.run(self.rca_tool("unlink"), capture_output=True, timeout=30)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+                GLib.idle_add(self.refresh_rca)
+            threading.Thread(target=unlink, daemon=True).start()
+            return
+        try:
+            link = subprocess.Popen(self.rca_tool("link"), stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, text=True)
+        except OSError:
+            self.refresh_rca()
+            return
+        self.rca_link = link
+        self.rca_button.set_label(tr("Отмена"))
+
+        def code(user_code, url, url_with_code):
+            self.rca_account.set_subtitle(tr("Введите код {code} на {url}").format(
+                code=user_code, url=url))
+            Gtk.UriLauncher.new(url_with_code).launch(self, None, None, None)
+            return False
+
+        def done(linked):
+            self.rca_link = None
+            self.refresh_rca(None if linked or link.returncode < 0 else
+                                      tr("Не удалось привязать: код истёк, отклонён или нет сети"))
+            return False
+
+        def follow():
+            linked = False
+            for line in link.stdout:
+                words = line.split()
+                if len(words) >= 4 and words[0] == "code":
+                    GLib.idle_add(code, words[1], words[2], words[3])
+                elif words and words[0] == "linked":
+                    linked = True
+            link.wait()
+            GLib.idle_add(done, linked)
+        threading.Thread(target=follow, daemon=True).start()
 
     def refresh_trophies(self):
         game = Path(self.settings.get("game_dir") or "").expanduser()
@@ -4402,6 +4499,8 @@ class LauncherWindow(Adw.ApplicationWindow):
             self.stop_fsr411_build()
         if self.atlas_job:
             self.stop_atlas_job()
+        if getattr(self, "rca_link", None):  # a link code nobody will approve now
+            self.rca_link.terminate()
         return False
 
     # --- Hunter's Atlas: its maps ----------------------------------------------------------

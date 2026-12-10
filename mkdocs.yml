@@ -61,6 +61,7 @@ nav:
       - FAQ: faq.md
       - Supported releases: COMPATIBILITY.md
   - Mods: MODS.en.md
+  - Achievements: ACHIEVEMENTS.md
   - Credits: CREDITS.md
   - For developers:
       - Environment variables: ENVIRONMENT.md

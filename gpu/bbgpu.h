@@ -82,6 +82,11 @@ void bbgpu_overlay_banner(const char *utf8);
  * returns the platinum unlocked along with it, else -1. */
 void bbgpu_trophy_setup(const char *sce_sys_host_dir, const char *user_dir);
 int bbgpu_trophy_unlock(int id);
+/* RecompAchievements (gpu/shim/bbport_rca.cpp, opt-in): start takes the user folder
+ * (once, at the game's sceNpTrophyRegisterContext); trophy hands over every trophy the game
+ * unlocks (any thread). */
+void bbgpu_rca_start(const char *user_dir);
+void bbgpu_rca_trophy(int id);
 /* Native mouse look: turns the game's camera (radians, applied at its next update); 0 when the
  * camera hook is not in (another game version, BB_NATIVE_MOUSE=0) or the camera does not take the
  * turns now (lock-on, menus): drive the right stick then. */
