@@ -53,7 +53,8 @@ time the game can reach the website.
 - When you link: the device name ("Linux PC" or "Steam Deck"), shown to you when you approve.
 - Each session: when it started and ended, the port's version and the SDK's, the system
   (Linux) and processor architecture (x86_64), the frame rate setting, and a fingerprint
-  (SHA-256) of the port's executable, which tells a registered release apart.
+  (SHA-256) of the port's GPU library (`libbbgpu.so`, the port's own code), which tells a
+  registered release apart.
 - Each unlock: the achievement's name and when it happened.
 
 ## In the log
@@ -83,7 +84,19 @@ The SDK is `librecompachievements` (MIT OR Apache-2.0), a submodule in
 
 The game's ID and key come from the build:
 `cmake -DBB_RCA_GAME_ID=… -DBB_RCA_GAME_KEY=…`, release builds only. **The key is never
-committed.** To test without them, run the SDK's mock server
+committed.**
+
+The platform tells an official build apart by the SHA-256 of `libbbgpu.so` (not of the
+executable: in the AppImage that is sharun's loader, the same in every release). For each release,
+register in the developer portal (Verified builds, linux, x86_64) the hash of the one inside the
+AppImage:
+
+```sh
+./Bloodborne-bbport-x86_64.AppImage --appimage-extract >/dev/null
+sha256sum squashfs-root/lib/src/out/gpu/libbbgpu.so
+```
+
+The game's log names the file it reports (`Achievements: this build is identified by …`). To test without them, run the SDK's mock server
 (`gpu/third_party/librecompachievements/tools/mock-server/mock_server.py`) and set:
 
 ```sh

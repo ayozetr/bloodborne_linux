@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
+#include <dlfcn.h>
 #include <fstream>
 #include <mutex>
 #include <string>
@@ -147,6 +148,18 @@ void SendEarlier(rca_client* client) {
     }
 }
 
+// The build the platform verifies (its SHA-256, registered for each release): this library, the
+// port's own code. Not the process's executable: in the AppImage that is sharun's loader, the same
+// file in every release.
+std::string ThisLibrary() {
+    Dl_info info{};
+    if (!dladdr(reinterpret_cast<void*>(&ThisLibrary), &info) || !info.dli_fname) {
+        return {};
+    }
+    char resolved[4096];
+    return realpath(info.dli_fname, resolved) ? std::string(resolved) : std::string(info.dli_fname);
+}
+
 void Run(std::string data_dir) {
     rca_config config;
     rca_config_init(&config);
@@ -155,6 +168,11 @@ void Run(std::string data_dir) {
         return;
     }
     config.log = Log;
+    const std::string library = ThisLibrary();
+    if (!library.empty()) {
+        config.executable_path = library.c_str();
+        std::printf("Achievements: this build is identified by %s\n", library.c_str());
+    }
     rca_client* client = nullptr;
     if (rca_client_create(&config, &client) != RCA_OK) {
         std::printf("Achievements: the client did not start: off\n");
