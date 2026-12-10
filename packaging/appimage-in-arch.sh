@@ -25,8 +25,14 @@ git -C "$work/src" checkout --quiet "$(git rev-parse HEAD)"
 git -C "$work/src" submodule --quiet update --init --recursive
 [[ -d fsr4_shaders ]] && cp -r fsr4_shaders "$work/src/"
 mkdir -p "$work/cache" "${XDG_CACHE_HOME:-$HOME/.cache}/bbport"
+# RecompAchievements' game key (releases): BB_RCA_GAME_KEY_FILE on this PC, mounted read-only and
+# read by build.sh; it never enters the checkout.
+key_mount=()
+if [[ -n ${BB_RCA_GAME_KEY_FILE:-} ]]; then
+    key_mount=(-v "$(realpath "$BB_RCA_GAME_KEY_FILE"):/run/rca_game_key:ro" -e BB_RCA_GAME_KEY_FILE=/run/rca_game_key)
+fi
 # The container runs as this user, so what it writes stays ours.
-docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/home/builder \
+docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/home/builder "${key_mount[@]}" \
     -v "$work/src:/src" -v "${XDG_CACHE_HOME:-$HOME/.cache}/bbport:/home/builder/.cache/bbport" \
     -v "$work/cache:/home/builder/.cargo" -w /src "$image" bash -c '
         set -euo pipefail
@@ -39,3 +45,6 @@ mkdir -p dist
 cp "$work/src/dist/Bloodborne-bbport-x86_64.AppImage" dist/.Bloodborne-bbport-x86_64.AppImage.new
 mv -f dist/.Bloodborne-bbport-x86_64.AppImage.new dist/Bloodborne-bbport-x86_64.AppImage
 sha256sum dist/Bloodborne-bbport-x86_64.AppImage
+# RecompAchievements verifies a release by this file (register it in the developer portal).
+echo "RecompAchievements build (libbbgpu.so):"
+sha256sum "$work/src/out/appimage/AppDir/lib/src/out/gpu/libbbgpu.so"

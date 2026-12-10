@@ -760,7 +760,7 @@ Passed between the launchers, run.py / run.sh and the game. Not meant to be set 
 | `BB_USER_DIR` | the user folder (saves, settings; set by run.py) |
 | `BB_VBLANK_HZ` | =N (default 60, 0: 480): the guest vblank rate (1000 for uncapped; set by run.py) |
 
-## Build (15)
+## Build (16)
 
 Read by the build and packaging scripts only.
 
@@ -781,4 +781,5 @@ Read by the build and packaging scripts only.
 | `BB_PGO` | =generate / use: profile-guided optimization (CMake option) |
 | `BB_PGO_DIR` | the PGO profile folder (CMake option) |
 | `BB_PUBLISH_BRANCH` | =1: tools/publish_guide.sh publishes the players' guide from a branch other than main |
+| `BB_RCA_GAME_KEY_FILE` | =path: the file with RecompAchievements' game key, for a release build (build.sh, packaging/appimage-in-arch.sh) |
 

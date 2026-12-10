@@ -10,6 +10,9 @@ changes since the previous release. Third-party work is credited in the line tha
   the *AppImage* workflow (Actions tab, *Run workflow*; the file is the run's artifact, its SHA-256 in
   the run's summary), and checked with `python3 packaging/check-appimage.py <AppImage>` (the
   workflow does it): the version, the port's files, and BMI2 only in `packaging/bmi2-allowed.txt`.
+- RecompAchievements: built with the game key (`BB_RCA_GAME_KEY_FILE`, or the workflow's
+  `RCA_GAME_KEY` secret), and the SHA-256 of its `libbbgpu.so` (the script's last line, or the run's
+  summary) registered in the developer portal's Verified builds (docs/ACHIEVEMENTS.md).
 
 ```markdown
 <One or two sentences: what this release is and which upstream bbport it is based on.>

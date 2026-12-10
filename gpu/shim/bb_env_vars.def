@@ -710,3 +710,4 @@ BB_ENV(BB_PACKAGE_FSR411, BUILD, "=1: the AppImage carries FSR 4.1.1 models (nev
 BB_ENV(BB_PGO, BUILD, "=generate / use: profile-guided optimization (CMake option)")
 BB_ENV(BB_PGO_DIR, BUILD, "the PGO profile folder (CMake option)")
 BB_ENV(BB_PUBLISH_BRANCH, BUILD, "=1: tools/publish_guide.sh publishes the players' guide from a branch other than main")
+BB_ENV(BB_RCA_GAME_KEY_FILE, BUILD, "=path: the file with RecompAchievements' game key, for a release build (build.sh, packaging/appimage-in-arch.sh)")

@@ -82,14 +82,22 @@ The SDK is `librecompachievements` (MIT OR Apache-2.0), a submodule in
   trophy unlock (`src/runtime_services.c`).
 - `gpu/rca/bb_rca.c`: `bb-rca status|link|unlink --user DIR`, the launcher's account link.
 
-The game's ID (`bbport-pc` on the platform) is in `gpu/rca/rca_setup.h`. Its key comes from the
-build, `cmake -DBB_RCA_GAME_KEY=…`, release builds only. **The key is never
-committed.**
+The game's ID (`bbport-pc` on the platform) is in `gpu/rca/rca_setup.h`. Its key goes only into
+release builds and **is never committed**: keep it in a file outside the checkout and name it in
+`BB_RCA_GAME_KEY_FILE`, which `build.sh` reads (and `packaging/appimage-in-arch.sh` mounts into
+its container):
+
+```sh
+BB_RCA_GAME_KEY_FILE=~/secret/rca_game_key bash packaging/appimage-in-arch.sh
+```
+
+Without it `build.sh` clears the key, so an ordinary build never keeps one. The *AppImage*
+workflow takes it from the repository secret `RCA_GAME_KEY`.
 
 The platform tells an official build apart by the SHA-256 of `libbbgpu.so` (not of the
 executable: in the AppImage that is sharun's loader, the same in every release). For each release,
 register in the developer portal (Verified builds, linux, x86_64) the hash of the one inside the
-AppImage:
+AppImage. `packaging/appimage-in-arch.sh` prints it at the end; from a finished AppImage:
 
 ```sh
 ./Bloodborne-bbport-x86_64.AppImage --appimage-extract >/dev/null

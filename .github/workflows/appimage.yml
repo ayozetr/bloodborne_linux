@@ -19,8 +19,18 @@ jobs:
         with:
           submodules: recursive
 
+      # RecompAchievements' game key, the repository secret RCA_GAME_KEY (docs/ACHIEVEMENTS.md),
+      # in a file only this run reads; without the secret the AppImage plays without achievements.
       - name: Build in Arch Linux
-        run: bash packaging/appimage-in-arch.sh
+        env:
+          RCA_GAME_KEY: ${{ secrets.RCA_GAME_KEY }}
+        run: |
+          if [[ -n $RCA_GAME_KEY ]]; then
+            key_file=$RUNNER_TEMP/rca_game_key
+            (umask 077 && printf '%s\n' "$RCA_GAME_KEY" > "$key_file")
+            export BB_RCA_GAME_KEY_FILE=$key_file
+          fi
+          bash packaging/appimage-in-arch.sh
 
       - name: Check
         run: python3 packaging/check-appimage.py dist/Bloodborne-bbport-x86_64.AppImage
@@ -33,6 +43,8 @@ jobs:
             echo "Version: \`$(sed -nE 's/^VERSION = "([^"]+)"/\1/p' launcher/bbport_update.py)\`, commit \`${GITHUB_SHA}\`"
             echo
             echo "SHA-256: \`$(sha256sum dist/Bloodborne-bbport-x86_64.AppImage | cut -d' ' -f1)\`"
+            echo
+            echo "RecompAchievements build (libbbgpu.so, for the developer portal): \`$(sha256sum out/arch-build/src/out/appimage/AppDir/lib/src/out/gpu/libbbgpu.so | cut -d' ' -f1)\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
