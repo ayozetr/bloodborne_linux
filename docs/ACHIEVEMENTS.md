@@ -82,8 +82,8 @@ The SDK is `librecompachievements` (MIT OR Apache-2.0), a submodule in
   trophy unlock (`src/runtime_services.c`).
 - `gpu/rca/bb_rca.c`: `bb-rca status|link|unlink --user DIR`, the launcher's account link.
 
-The game's ID and key come from the build:
-`cmake -DBB_RCA_GAME_ID=… -DBB_RCA_GAME_KEY=…`, release builds only. **The key is never
+The game's ID (`bbport-pc` on the platform) is in `gpu/rca/rca_setup.h`. Its key comes from the
+build, `cmake -DBB_RCA_GAME_KEY=…`, release builds only. **The key is never
 committed.**
 
 The platform tells an official build apart by the SHA-256 of `libbbgpu.so` (not of the

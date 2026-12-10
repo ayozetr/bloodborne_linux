@@ -4,9 +4,9 @@
  * game (gpu/shim/bbport_rca.cpp) and the launcher's link tool (bb-rca) share,
  * so both use the same player token.
  *
- * The game's ID and key come from the build (cmake -DBB_RCA_GAME_ID=... -DBB_RCA_GAME_KEY=...,
- * release builds only; the key is never committed). A build without them plays without
- * achievements. For tests, BB_RCA_API_URL points at the SDK's mock server (or a local copy of the
+ * The game's ID is the platform's for "bbport: Bloodborne" (bbport-pc); its key comes from the
+ * build (cmake -DBB_RCA_GAME_KEY=..., release builds only; the key is never committed). A build
+ * without the key plays without achievements. For tests, BB_RCA_API_URL points at the SDK's mock server (or a local copy of the
  * platform), and only then BB_RCA_GAME_ID / BB_RCA_GAME_KEY replace the built-in ones. */
 #ifndef BB_RCA_SETUP_H
 #define BB_RCA_SETUP_H
@@ -16,9 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef BB_RCA_GAME_ID
-#define BB_RCA_GAME_ID ""
-#endif
+#define BB_RCA_GAME_ID "01a1f106-6070-7f79-a406-22a19c0d3523"
 #ifndef BB_RCA_GAME_KEY
 #define BB_RCA_GAME_KEY ""
 #endif

@@ -279,9 +279,8 @@ else()
 endif()
 # RecompAchievements (opt-in; shim/bbport_rca.cpp and the launcher's bb-rca):
 # librecompachievements (MIT OR Apache-2.0, third_party/librecompachievements) linked in
-# statically. Only a build given the game's ID and key (releases; the key is never committed)
-# reaches the platform; any other build plays without achievements.
-set(BB_RCA_GAME_ID "" CACHE STRING "RecompAchievements game ID")
+# statically. The game's ID is in rca/rca_setup.h; only a build given the key (releases; it is
+# never committed) reaches the platform, any other plays without achievements.
 set(BB_RCA_GAME_KEY "" CACHE STRING "RecompAchievements game key (release builds only)")
 set(RCA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(RCA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -295,7 +294,7 @@ set(BUILD_SHARED_LIBS ${bb_shared_libs})
 set_target_properties(rca_core rca PROPERTIES CXX_STANDARD 17 POSITION_INDEPENDENT_CODE ON)
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../launcher/bbport_update.py bb_version_line REGEX "^VERSION = ")
 string(REGEX REPLACE "^VERSION = \"([^\"]*)\".*" "\\1" BB_RCA_VERSION "${bb_version_line}")
-set(bb_rca_definitions BB_RCA_GAME_ID="${BB_RCA_GAME_ID}" BB_RCA_GAME_KEY="${BB_RCA_GAME_KEY}"
+set(bb_rca_definitions BB_RCA_GAME_KEY="${BB_RCA_GAME_KEY}"
     BB_RCA_VERSION="${BB_RCA_VERSION}")
 set_source_files_properties(shim/bbport_rca.cpp PROPERTIES COMPILE_DEFINITIONS "${bb_rca_definitions}")
 target_link_libraries(bbgpu PRIVATE rca::rca)
