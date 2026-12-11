@@ -3,8 +3,9 @@
 /* The game's trophies (their ids in sce_sys/trophy, as listed for NPWR05818_00) and the
  * RecompAchievements achievements each one earns (the set "bbport: Bloodborne", by api name).
  * Every ending also earns HUNT_ENDED. The set's FIRST_DREAM, FIRST_CHALICE_DUNGEON and
- * FIRST_WEAPON_UPGRADE have no trophy (FIRST_DREAM comes from the player's area instead,
- * gpu/shim/bbport_rca.cpp); the DLC's trophies (34-39) have no achievements yet. */
+ * FIRST_WEAPON_UPGRADE have no trophy (FIRST_DREAM comes from the player's area, the other two
+ * from the character save: gpu/shim/bbport_rca.cpp, rca/save_scan.h); the DLC's trophies (34-39)
+ * have no achievements yet. */
 #ifndef BB_ACHIEVEMENT_MAP_H
 #define BB_ACHIEVEMENT_MAP_H
 

@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <dlfcn.h>
+#include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <string>
@@ -22,8 +23,11 @@
 #include "bbport_rca.h"
 #include "rca/achievement_map.h"
 #include "rca/rca_setup.h"
+#include "rca/save_scan.h"
 #include "shim/bb_env.h"
 #include "../../src/runtime_map.h"
+
+extern "C" int runtime_savedata_active_slot(char* dir, size_t size);
 
 namespace {
 
@@ -42,6 +46,53 @@ bool InHuntersDream() {
     BbMapLocation location;
     return runtime_map_location_in(image_base.load(std::memory_order_relaxed), &location) &&
            location.block >> 16 == 0x1500;
+}
+
+// A character in the world: its save is the last one the game opened (src/runtime_file.c), not
+// one the title menu read.
+bool InWorld() {
+    return runtime_map_player_in_world(image_base.load(std::memory_order_relaxed)) != 0;
+}
+
+// FIRST_WEAPON_UPGRADE and FIRST_CHALICE_DUNGEON, which no trophy earns either: read from the
+// character save the game uses (rca/save_scan.h), each time the game writes it (in one rename,
+// src/runtime_file.c, so never half written).
+struct SaveWatch {
+    std::string path;
+    std::filesystem::file_time_type written{};
+    bool upgrade_sent = false;
+    bool dungeon_sent = false;
+};
+
+void ScanSave(rca_client* client, SaveWatch& watch) {
+    if (watch.upgrade_sent && watch.dungeon_sent) {
+        return;
+    }
+    char dir[1024];
+    const int slot = runtime_savedata_active_slot(dir, sizeof(dir));
+    if (slot < 0 || !dir[0]) {
+        return;
+    }
+    char name[16];
+    std::snprintf(name, sizeof(name), "userdata%04d", slot);
+    const std::string path = std::string(dir) + "/" + name;
+    std::error_code error;
+    const auto written = std::filesystem::last_write_time(path, error);
+    if (error || (path == watch.path && written == watch.written)) {
+        return;
+    }
+    watch.path = path;
+    watch.written = written;
+    std::ifstream file(path, std::ios::binary);
+    const std::vector<unsigned char> data{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    if (!watch.upgrade_sent && bb_save_max_weapon_level(data.data(), data.size()) >= 1) {
+        watch.upgrade_sent = true;
+        rca_unlock(client, "FIRST_WEAPON_UPGRADE");
+    }
+    if (!watch.dungeon_sent && bb_save_cleared_chalice_dungeon(data.data(), data.size()) == 1) {
+        watch.dungeon_sent = true;
+        rca_unlock(client, "FIRST_CHALICE_DUNGEON");
+    }
 }
 
 // The frame rate above the PS4's 30 (BB_FPS: uncap, the default, 60 or 90): the frame rate hooks
@@ -200,6 +251,7 @@ void Run(std::string data_dir) {
     std::vector<int> trophies;
     bool earlier_sent = false;
     bool dream_sent = false;
+    SaveWatch save;
     unsigned ticks = 0;
     // BB_RCA_TEST=<id>,<id>...: those trophies handed over once, as if the game unlocked
     // them (against a test platform, BB_RCA_API_URL).
@@ -233,9 +285,14 @@ void Run(std::string data_dir) {
         }
         trophies.clear();
         // The areas, once a second (a guarded read of a few pointers).
-        if (!dream_sent && ++ticks % 10 == 0 && InHuntersDream()) {
+        ++ticks;
+        if (!dream_sent && ticks % 10 == 0 && InHuntersDream()) {
             dream_sent = true;
             rca_unlock(client, "FIRST_DREAM");
+        }
+        // The save, every 2 seconds in the world (one file time; the file only when it changed).
+        if (ticks % 20 == 5 && InWorld()) {
+            ScanSave(client, save);
         }
         rca_event ev;
         while (rca_poll(client, &ev)) {

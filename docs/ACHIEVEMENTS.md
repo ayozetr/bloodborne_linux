@@ -29,8 +29,11 @@ endings also earns `HUNT_ENDED`. The Old Hunters' trophies have no
 achievements yet.
 
 Three achievements of the set have no trophy behind them. `FIRST_DREAM` is earned when your
-character is in the Hunter's Dream (also on a save that is past it). `FIRST_CHALICE_DUNGEON` and
-`FIRST_WEAPON_UPGRADE` aren't awarded yet.
+character is in the Hunter's Dream (also on a save that is past it). The other two come from the
+character's save, read each time the game saves while you play: `FIRST_WEAPON_UPGRADE` once a
+weapon you carry or keep in storage is at +1 or more, and `FIRST_CHALICE_DUNGEON` once you hold a
+chalice that only a Chalice Dungeon's last boss gives (the Central Pthumeru Chalice, for the
+first one). A save already past either point earns it in its first session.
 
 Trophies the game unlocked **before** you linked the account, or while achievements were off,
 are sent at the start of your next session, but only those you don't have on the website yet.
