@@ -83,6 +83,7 @@ int runtime_map_menu_open(void) { return 0; }
 int runtime_map_menu_state(void*) { return 0; }
 int runtime_map_location(void*) { return 0; }
 int runtime_map_player_in_world(uintptr_t) { return 0; }
+int runtime_map_location_in(uintptr_t, void*) { return 0; }
 uint32_t runtime_map_confirm_button(void) { return 0; }
 int runtime_atlas_flag(uint32_t) { return 0; }
 uintptr_t runtime_atlas_player_token(void) { return 0; }
