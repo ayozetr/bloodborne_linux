@@ -21,6 +21,7 @@ under *People* and *Help and testing* also appears in the launcher's **About** s
 | [IFreemz/shadPS4-Bloodborne-DLSS-FSR](https://github.com/IFreemz/shadPS4-Bloodborne-DLSS-FSR) | The FSR 4 model without trails. |
 | [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS) | DLSS. |
 | [FireBurn/FSR-Vulkan](https://github.com/FireBurn/FSR-Vulkan) | FSR 3.1, with the AMD FidelityFX SDK. |
+| [RecompAchievements](https://recompachievements.org/) | The achievements platform and its SDK, [librecompachievements](https://github.com/RecompAchievements-org/librecompachievements) (MIT OR Apache-2.0), with which the trophies earn achievements ([how](ACHIEVEMENTS.md)). |
 | [pkgforge-dev/Anylinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) | quick-sharun, which builds the AppImage. |
 | [paulomanrique/ps4-pkg-extractor](https://github.com/paulomanrique/ps4-pkg-extractor) | The launcher's *Install from PKG*, on [orbis-pkg-util](https://crates.io/crates/orbis-pkg-util). |
 | [herumi/xbyak](https://github.com/herumi/xbyak), [fmtlib/fmt](https://github.com/fmtlib/fmt) | Used by the shader translator and the online module. |

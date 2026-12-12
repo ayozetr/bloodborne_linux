@@ -28,5 +28,6 @@ of the game with update 1.09; no game files are included.
 - **Frame rate unlocked** or capped at 30, 60 or 90, from **720p to 4K**, and ultrawide screens.
 - **FSR 3.1, FSR 4 and DLSS** upscaling.
 - **Any controller**, with its own button prompts in the game, and **keyboard and mouse**.
-- **Trophies**, **Discord** status and **Add to Steam** in one click.
+- **Trophies**, which can also earn [RecompAchievements](ACHIEVEMENTS.md) on your account there.
+- **Discord** status and **Add to Steam** in one click.
 - An **AppImage** for any distribution and the Steam Deck, which **updates itself**.

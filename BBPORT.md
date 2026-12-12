@@ -533,7 +533,8 @@ The Hunter's Dream backend from
 whole is GPL-3.0-or-later),
 [dxil-spirv](https://github.com/HansKristian-Work/dxil-spirv) (MIT, used to build the
 FSR 4.1.1 assets), [wepoll](https://github.com/piscisaureus/wepoll) (BSD-2-Clause, the Windows
-online module). Game patches by Kyo, Lance McDonald, auser1337, illusion, emoose and other
+online module), [librecompachievements](https://github.com/RecompAchievements-org/librecompachievements)
+(MIT OR Apache-2.0, the RecompAchievements SDK in the GPU library). Game patches by Kyo, Lance McDonald, auser1337, illusion, emoose and other
 community members (`patches/Bloodborne.xml`). The DLSS bridge (`gpu/dlss_bridge`, MIT) is adapted
 from [IFreemz/shadPS4-Bloodborne-DLSS-FSR](https://github.com/IFreemz/shadPS4-Bloodborne-DLSS-FSR).
 AMD's FSR 4 DLLs and model data and NVIDIA's DLSS SDK and libraries are not distributed here.

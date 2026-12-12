@@ -15,6 +15,8 @@ The same documents, with a few pages written for players, make up the
 - [ONLINE.md](ONLINE.md): online play and co-op: the account, the bells, the ports.
 - [SERVER.md](SERVER.md): hosting your own co-op server for a group of friends.
 - [MODS.en.md](MODS.en.md): file mods and third-party patches.
+- [ACHIEVEMENTS.md](ACHIEVEMENTS.md): RecompAchievements: linking an account, what earns what,
+  hardcore and softcore, and what is sent.
 
 ## For developers
 

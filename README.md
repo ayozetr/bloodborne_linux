@@ -42,7 +42,8 @@ seamless co-op, the Steam Deck, and what to do when something goes wrong.
   `bbport.ini` for bbport 0.7's ramped stick) and the mouse as a pointer in the game's menus.
 - **Exit to desktop** from the game's title and System menus.
 - **Cheats and gameplay tweaks:** never die, stealth, camera distance, ragdoll physics and more.
-- **Trophies and the platinum**, with a notice in the game like on the PS4.
+- **Trophies and the platinum**, with a notice in the game like on the PS4, and optional
+  **[RecompAchievements](docs/ACHIEVEMENTS.md)** achievements for them on your account there.
 - **Add to Steam** in one click, and **Discord Rich Presence** with your area, your co-op
   partners and a button to this repository.
 - **Launcher and in-game menu** (Insert, or hold L3 + R3) in English, Spanish, French, German, Italian,
