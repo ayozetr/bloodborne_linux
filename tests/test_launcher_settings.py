@@ -99,5 +99,61 @@ class FrameGenerationTests(unittest.TestCase):
                                                     "frame_generation_multiplier": "7"}), "dlss2")
 
 
+
+class EarlierDataTests(unittest.TestCase):
+    """RecompLauncher's folder (#66) takes the saves and settings of the usual folders once."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.new = self.root / "recomp"
+        self.env = {"RECOMPLAUNCHER_DATA": str(self.new),
+                    "XDG_DATA_HOME": str(self.root / "share"),
+                    "XDG_CONFIG_HOME": str(self.root / "config")}
+        self.old = self.root / "share" / "bbport"
+        for patcher in (mock.patch.object(launcher, "DATA_DIR", self.new),
+                        mock.patch.object(launcher, "CONFIG_DIR", self.new / "launcher")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def write(self, path, text="x"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def save(self, data_dir, text="old"):
+        self.write(data_dir / "user/savedata/1/CUSA00900/SPRJ0005/userdata0000", text)
+
+    def test_copies_saves_and_settings_once(self):
+        self.save(self.old)
+        self.write(self.old / "bbport.ini", "[bbport]")
+        self.write(self.old / "logs/a.log")
+        self.write(self.old / "out/eboot.elf")
+        self.write(self.root / "config/bbport-launcher/settings.json", "{}")
+        self.write(self.new / "bbport.ini", "default")
+        self.assertTrue(launcher.adopt_earlier_data(self.env))
+        self.assertEqual((self.new / "user/savedata/1/CUSA00900/SPRJ0005/userdata0000").read_text(), "old")
+        self.assertEqual((self.new / "bbport.ini").read_text(), "[bbport]")
+        self.assertEqual((self.new / "launcher/settings.json").read_text(), "{}")
+        self.assertFalse((self.new / "logs").exists())
+        self.assertFalse((self.new / "out").exists())
+        self.assertTrue((self.old / "user/savedata/1/CUSA00900/SPRJ0005/userdata0000").exists())
+        self.assertEqual(launcher.adopt_earlier_data(self.env), [])
+
+    def test_keeps_saves_already_in_recomplaunchers_folder(self):
+        self.save(self.old, "old")
+        self.save(self.new, "new")
+        self.assertEqual(launcher.adopt_earlier_data(self.env), [])
+        self.assertEqual((self.new / "user/savedata/1/CUSA00900/SPRJ0005/userdata0000").read_text(), "new")
+
+    def test_nothing_without_recomplauncher_or_earlier_saves(self):
+        self.save(self.old)
+        self.assertEqual(launcher.adopt_earlier_data({k: v for k, v in self.env.items()
+                                                      if k != "RECOMPLAUNCHER_DATA"}), [])
+        self.assertFalse(self.new.exists())
+        empty = dict(self.env, XDG_DATA_HOME=str(self.root / "nothing"))
+        self.assertEqual(launcher.adopt_earlier_data(empty), [])
+
+
 if __name__ == "__main__":
     unittest.main()

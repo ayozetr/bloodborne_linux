@@ -49,7 +49,9 @@ copy and plays it, using the `recomplauncher.json` inside the AppImage. Under it
   opens this launcher instead.
 - Everything the game writes (saves, settings, the launcher's settings, the shader caches) goes in
   RecompLauncher's own folder for the game, not in `~/.local/share/bbport`, so its backups and cloud
-  saves cover them. Saves from a normal install can be brought over with **Setup → Saves**.
+  saves cover them. The first time that folder has no saves, the saves and settings of a normal
+  install (`~/.local/share/bbport`, `~/.config/bbport-launcher`) are copied in; the originals
+  stay where they were. Saves can also be brought over by hand with **Setup → Saves**.
 - RecompLauncher installs the updates: the **About** page does not.
 - In its Big Picture mode the game starts full screen.
 

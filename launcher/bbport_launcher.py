@@ -5040,7 +5040,53 @@ def take_folder_arguments():
         save_settings(settings)
 
 
+def has_saves(data_dir):
+    """Whether a data folder holds a character: a userdata file under user/savedata."""
+    saves = Path(data_dir) / "user" / "savedata"
+    return saves.is_dir() and any(saves.rglob("userdata*"))
+
+
+def adopt_earlier_data(env=None):
+    """Under RecompLauncher (#66) the data and the launcher's settings live in its folder for the
+    game (RECOMPLAUNCHER_DATA) since 0.70-linux.11. Up to 0.70-linux.10 it played the port with
+    the usual folders, so a player updating from it found no saves. The first time that folder
+    has no saves and the usual one has, the usual one's data (but its logs and the files made
+    from the game, made again on the next Play) and settings are copied in. Nothing is moved or
+    deleted: the usual folders stay for a normal install. Returns what was copied, for the log."""
+    env = os.environ if env is None else env
+    if not env.get("RECOMPLAUNCHER_DATA"):
+        return []
+    old_data = Path(env.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "bbport"
+    old_config = Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "bbport-launcher"
+    marker = DATA_DIR / ".earlier-data-copied"
+    if (marker.exists() or old_data.resolve() == DATA_DIR.resolve() or has_saves(DATA_DIR)
+            or not has_saves(old_data)):
+        return []
+    copied = []
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    for item in sorted(old_data.iterdir()):
+        if item.name in ("logs", "out") or ".bak-" in item.name or item.is_symlink():
+            continue
+        target = DATA_DIR / item.name
+        if item.is_dir():
+            shutil.copytree(item, target, symlinks=True, dirs_exist_ok=True)
+        else:
+            shutil.copy2(item, target)
+        copied.append(str(item))
+    if old_config.is_dir() and old_config.resolve() != CONFIG_DIR.resolve():
+        shutil.copytree(old_config, CONFIG_DIR, symlinks=True, dirs_exist_ok=True)
+        copied.append(str(old_config))
+    marker.write_text("".join(f"{path}\n" for path in copied))
+    return copied
+
+
 if __name__ == "__main__":
+    try:
+        if adopt_earlier_data():
+            print(f"bbport: saves and settings copied from the usual folders into {DATA_DIR}",
+                  file=sys.stderr)
+    except OSError as error:
+        print(f"bbport: could not copy the saves from the usual folders: {error}", file=sys.stderr)
     take_folder_arguments()
     if "--play" in sys.argv[1:]:
         sys.exit(play())
