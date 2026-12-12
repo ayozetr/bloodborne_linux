@@ -862,6 +862,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ACHIEVEMENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Achievements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../CREDITS/" class="md-nav__link">
         
   
@@ -902,10 +929,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
             
   
   
@@ -923,8 +950,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1399,6 +1426,10 @@ a file and <strong>Copy</strong> puts it on the clipboard.</p>
 <li>DLSS Frame Generation needs a GeForce RTX 40 or newer; on older cards the log says so and DLSS
   itself still works.</li>
 <li>From the repository, DLSS needs <code>bash tools/build_dlss.sh</code> once after <code>build.sh</code>.</li>
+<li>NVIDIA's NGX loses a folder with non-ASCII characters in its path (an accent, Chinese, ...)
+  and then finds no library (<code>this GPU or driver does not support DLSS</code>). Since 0.70-linux.11 the
+  port hard-links (or copies) NVIDIA's libraries into an ASCII folder of yours first: the log
+  says <code>DLSS: ... has non-ASCII characters: NGX searches ...</code>.</li>
 </ul>
 <h2 id="spanish-shows-the-latin-american-text-or-the-other-way-round">Spanish shows the Latin American text (or the other way round)<a class="headerlink" href="#spanish-shows-the-latin-american-text-or-the-other-way-round" title="Permanent link">&para;</a></h2>
 <p>The game picks a language's regional text by the dump's region and the system language. Choose the
@@ -1451,7 +1482,9 @@ Xwayland the window places itself.</p>
 <p><strong>Exit to desktop</strong> is in the game's System menu (under <em>Exit Game</em> in the world) and on the title
 screen, from bbport 0.7. The <em>Quit to Desktop</em> switch of earlier Linux versions is gone with it,
 and a third-party <em>Exit Game</em> patch is no longer needed. In the world it asks first and goes through the game's own Quit Game,
-so your progress is saved, and the game closes once it is back at the title.</p>
+so your progress is saved, and the game closes once it is back at the title.
+Answering <em>No</em> keeps you in the game. Up to 0.70-linux.11, a warp in the next two minutes could
+still close the game at its loading screen.</p>
 <h2 id="the-ports-menu-opens-by-accident-with-l3-r3">The port's menu opens by accident with L3 + R3<a class="headerlink" href="#the-ports-menu-opens-by-accident-with-l3-r3" title="Permanent link">&para;</a></h2>
 <p>From bbport 0.7, L3 + R3 opens the port's menu only when both are held for 0.8 seconds, so pressing
 them in a fight (lock-on and camera reset) no longer opens it. <strong>Controls → Port menu from the

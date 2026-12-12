@@ -626,6 +626,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ACHIEVEMENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Achievements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../CREDITS/" class="md-nav__link">
         
   
@@ -668,10 +695,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
             
   
   
@@ -689,8 +716,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1584,7 +1611,8 @@ the upscaler takes 4.12 ms against 4.32 ms for the accelerated v07.</p>
 </code></pre>
 <p>Needs nix-shell (or MinGW, cmake, ninja, python3, SPIRV-Tools, git), network access for dxil-spirv, and
 Proton (PROTONPATH, or GE-Proton 10+ / Proton-CachyOS / Proton Experimental; umu-run or Steam's runtime).
-In the AppImage the tools are prebuilt (<code>BB_FSR4CAP_TOOLS</code>). The DLLs are available, for example, from OptiScaler
+The AppImage and the Nix package carry the tools prebuilt (dxil-spirv, fsr4cap.exe, SPIRV-Tools; <code>BB_FSR4CAP_TOOLS</code>): there
+the build needs only Proton, nothing installed on the system (Bazzite and other image-based systems). The DLLs are available, for example, from OptiScaler
 (<code>FSR4_LATEST/</code>) and in games with FSR 3.1/4. A build from scratch produces the same files; <code>VERIFY=1</code> at the end
 compares against the DLL.</p>
 <p><strong>Correction to the A/B above ("the frame is CPU-bound").</strong> Those measurements ran while 12 hung shadPS4

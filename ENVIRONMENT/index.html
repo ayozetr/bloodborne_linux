@@ -626,6 +626,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ACHIEVEMENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Achievements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../CREDITS/" class="md-nav__link">
         
   
@@ -668,10 +695,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
             
   
   
@@ -689,8 +716,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -789,10 +816,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#settings-107" class="md-nav__link">
+  <a href="#settings-108" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Settings (107)
+        Settings (108)
       
     </span>
   </a>
@@ -811,10 +838,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#diagnostics-282" class="md-nav__link">
+  <a href="#diagnostics-286" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Diagnostics (282)
+        Diagnostics (286)
       
     </span>
   </a>
@@ -822,10 +849,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#internal-44" class="md-nav__link">
+  <a href="#internal-45" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Internal (44)
+        Internal (45)
       
     </span>
   </a>
@@ -833,10 +860,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#build-15" class="md-nav__link">
+  <a href="#build-16" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Build (15)
+        Build (16)
       
     </span>
   </a>
@@ -1048,10 +1075,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#settings-107" class="md-nav__link">
+  <a href="#settings-108" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Settings (107)
+        Settings (108)
       
     </span>
   </a>
@@ -1070,10 +1097,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#diagnostics-282" class="md-nav__link">
+  <a href="#diagnostics-286" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Diagnostics (282)
+        Diagnostics (286)
       
     </span>
   </a>
@@ -1081,10 +1108,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#internal-44" class="md-nav__link">
+  <a href="#internal-45" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Internal (44)
+        Internal (45)
       
     </span>
   </a>
@@ -1092,10 +1119,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#build-15" class="md-nav__link">
+  <a href="#build-16" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Build (15)
+        Build (16)
       
     </span>
   </a>
@@ -1170,7 +1197,7 @@ environment. A few variables override those keys at start: <code>BB_UPSCALER</co
 at its start (<code>Environment:</code> in the log) and warns about <code>BB_*</code> names it does not know.</p>
 <p><code>=1: ...</code> / <code>=0: ...</code> / <code>=N: ...</code> say what that value does; <code>set: ...</code> means any value
 turns it on (even <code>0</code>).</p>
-<h2 id="settings-107">Settings (107)<a class="headerlink" href="#settings-107" title="Permanent link">&para;</a></h2>
+<h2 id="settings-108">Settings (108)<a class="headerlink" href="#settings-108" title="Permanent link">&para;</a></h2>
 <p>What players and the launchers set. The menu, bbport.ini and the launcher write most of them; set one by hand to override them.</p>
 <table>
 <thead>
@@ -1283,6 +1310,10 @@ turns it on (even <code>0</code>).</p>
 <tr>
 <td><code>BB_FPS_LIMIT</code></td>
 <td>=N: frame rate limit (the launcher's)</td>
+</tr>
+<tr>
+<td><code>BB_MENU_FPS_LIMIT</code></td>
+<td>=N (default 120, 0: none): frame rate cap while no character is in the world (title, character creation, loading screens)</td>
 </tr>
 <tr>
 <td><code>BB_FRAME_GEN</code></td>
@@ -1507,6 +1538,10 @@ turns it on (even <code>0</code>).</p>
 <tr>
 <td><code>BB_PROCESS_PRIORITY</code></td>
 <td>=normal / above / high: process priority on Windows (default above)</td>
+</tr>
+<tr>
+<td><code>BB_RCA_ACHIEVEMENTS</code></td>
+<td>=1: RecompAchievements, the game's trophies earn the account's achievements (the launcher's switch; needs an account linked in the launcher)</td>
 </tr>
 <tr>
 <td><code>BB_REACTIVE</code></td>
@@ -2566,7 +2601,7 @@ turns it on (even <code>0</code>).</p>
 </tr>
 </tbody>
 </table>
-<h2 id="diagnostics-282">Diagnostics (282)<a class="headerlink" href="#diagnostics-282" title="Permanent link">&para;</a></h2>
+<h2 id="diagnostics-286">Diagnostics (286)<a class="headerlink" href="#diagnostics-286" title="Permanent link">&para;</a></h2>
 <p>Logs, dumps, traces, probes and experiments, for finding bugs. Most cost frame time; none is meant for playing.</p>
 <table>
 <thead>
@@ -3345,6 +3380,22 @@ turns it on (even <code>0</code>).</p>
 <td>=1: key guide icon textures found for button prompts</td>
 </tr>
 <tr>
+<td><code>BB_RCA_API_URL</code></td>
+<td>=URL: RecompAchievements against a test platform (the SDK's mock server, a local copy); only then BB_RCA_GAME_ID and BB_RCA_GAME_KEY apply</td>
+</tr>
+<tr>
+<td><code>BB_RCA_GAME_ID</code></td>
+<td>=ID: the game ID on the BB_RCA_API_URL platform</td>
+</tr>
+<tr>
+<td><code>BB_RCA_GAME_KEY</code></td>
+<td>=key: the game key on the BB_RCA_API_URL platform (a test key, never the release one)</td>
+</tr>
+<tr>
+<td><code>BB_RCA_TEST</code></td>
+<td>=id,id...: those trophies handed to RecompAchievements once at start, as if the game unlocked them (with BB_RCA_API_URL)</td>
+</tr>
+<tr>
 <td><code>BB_READBACK_LOG</code></td>
 <td>=path: the newest GPU-written bindings behind readbacks</td>
 </tr>
@@ -3710,7 +3761,7 @@ turns it on (even <code>0</code>).</p>
 </tr>
 </tbody>
 </table>
-<h2 id="internal-44">Internal (44)<a class="headerlink" href="#internal-44" title="Permanent link">&para;</a></h2>
+<h2 id="internal-45">Internal (45)<a class="headerlink" href="#internal-45" title="Permanent link">&para;</a></h2>
 <p>Passed between the launchers, run.py / run.sh and the game. Not meant to be set by hand.</p>
 <table>
 <thead>
@@ -3809,6 +3860,10 @@ turns it on (even <code>0</code>).</p>
 <td>the game's internal screen width (default 1920; set by run.py)</td>
 </tr>
 <tr>
+<td><code>BB_LAUNCHER_CONFIG</code></td>
+<td>the launcher's settings folder in place of ~/.config/bbport-launcher (set by the AppImage under RecompLauncher)</td>
+</tr>
+<tr>
 <td><code>BB_LIVE_RES</code></td>
 <td>=1: render resolution changes live (set by run.py)</td>
 </tr>
@@ -3898,7 +3953,7 @@ turns it on (even <code>0</code>).</p>
 </tr>
 </tbody>
 </table>
-<h2 id="build-15">Build (15)<a class="headerlink" href="#build-15" title="Permanent link">&para;</a></h2>
+<h2 id="build-16">Build (16)<a class="headerlink" href="#build-16" title="Permanent link">&para;</a></h2>
 <p>Read by the build and packaging scripts only.</p>
 <table>
 <thead>
@@ -3967,6 +4022,10 @@ turns it on (even <code>0</code>).</p>
 <tr>
 <td><code>BB_PUBLISH_BRANCH</code></td>
 <td>=1: tools/publish_guide.sh publishes the players' guide from a branch other than main</td>
+</tr>
+<tr>
+<td><code>BB_RCA_GAME_KEY_FILE</code></td>
+<td>=path: the file with RecompAchievements' game key, for a release build (build.sh, packaging/appimage-in-arch.sh)</td>
 </tr>
 </tbody>
 </table>
