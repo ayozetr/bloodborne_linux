@@ -85,6 +85,7 @@ inline constexpr Effect Effects[] = {
     {"tweak_easy_run", "Run with less stick tilt", "Бег с меньшим наклоном стика", false},
     {"tweak_ragdoll", "Dark Souls ragdoll physics", "Физика тел как в Dark Souls", false},
     {"tweak_l3_run_jump", "L3 jumps while running", "L3: прыжок на бегу", false},
+    {"tweak_lantern_persists", "The lantern stays lit after death", "Фонарь не гаснет после смерти", false},
 };
 inline constexpr int EffectCount = int(sizeof(Effects) / sizeof(Effects[0]));
 /// The game's own anti-aliasing effect (Effects index), derived from anti_aliasing.

@@ -106,6 +106,11 @@ if [[ -n $kit_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$kit_layer; fi
 gestures_layer=$("$PYTHON" scripts/gestures_menu.py "$game" --out "$out/gestures" \
     --on "${BB_GESTURES_NO_MOTION:-0}") || gestures_layer=
 if [[ -n $gestures_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$gestures_layer; fi
+# The Hand Lantern lit through death (bbport.ini tweak_lantern_persists, #70): the game's
+# common event script with two events of its own, a layer under the mods (scripts/lantern.py).
+lantern_layer=$("$PYTHON" scripts/lantern.py "$game" --out "$out/lantern" --config "$BB_CONFIG") \
+    || lantern_layer=
+if [[ -n $lantern_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$lantern_layer; fi
 game=$("$PYTHON" scripts/mods.py "$game" --out "$out" \
     --mods-dir "${BB_MODS_DIR:-$data/mods}" --config "${BB_MODS_CONFIG:-$data/mods.json}" \
     --enabled "${BB_MODS_ENABLED:-1}" --ui-mods "$ui_mods" \

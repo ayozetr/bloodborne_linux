@@ -627,6 +627,8 @@ EN = {
     "Тела и предметы разлетаются от ударов": "Corpses and objects fly around when hit",
     'L3: прыжок на бегу': 'L3 jumps while running',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': "While running with Circle held, L3 jumps as pressing Circle again does. Kyo's patch (from bbhost)",
+    'Фонарь не гаснет после смерти': 'The lantern stays lit after death',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': 'A lit Hand Lantern is lit again when you come back after a death',
     # Add to Steam
     "Добавить в Steam": "Add to Steam",
     "Игра в библиотеке Steam запускается сразу, с настройками этого лаунчера": "From the Steam library the game starts straight away, with this launcher's settings",
@@ -1583,6 +1585,8 @@ PT_BR = {
     "Тела и предметы разлетаются от ударов": "Corpos e objetos voam ao serem atingidos",
     'L3: прыжок на бегу': 'L3 pula ao correr',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': 'Correndo com o círculo pressionado, L3 pula como apertar o círculo de novo. Patch de Kyo (do bbhost)',
+    'Фонарь не гаснет после смерти': 'A lanterna continua acesa após a morte',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': 'A Lanterna de Mão acesa volta a acender quando você retorna após morrer',
     # Add to Steam
     "Добавить в Steam": "Adicionar ao Steam",
     "Игра в библиотеке Steam запускается сразу, с настройками этого лаунчера": "Na biblioteca do Steam o jogo inicia direto, com as configurações deste launcher",
@@ -2724,6 +2728,8 @@ ES = {
     "Тела и предметы разлетаются от ударов": "Los cadáveres y los objetos salen volando al recibir golpes",
     'L3: прыжок на бегу': 'L3 salta al correr',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': 'Corriendo con el círculo pulsado, L3 salta como volver a pulsar el círculo. Parche de Kyo (de bbhost)',
+    'Фонарь не гаснет после смерти': 'La linterna sigue encendida al morir',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': 'Si llevabas encendida la linterna, vuelve a estar encendida al reaparecer tras morir',
     # Add to Steam
     "Добавить в Steam": "Añadir a Steam",
     "Игра в библиотеке Steam запускается сразу, с настройками этого лаунчера": "Desde la biblioteca de Steam el juego arranca directamente, con los ajustes de este launcher",
@@ -3773,6 +3779,8 @@ IT = {
     "Тела и предметы разлетаются от ударов": "Cadaveri e oggetti volano via quando vengono colpiti",
     'L3: прыжок на бегу': 'L3 salta durante la corsa',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': 'Correndo con il cerchio premuto, L3 salta come premere di nuovo il cerchio. Patch di Kyo (da bbhost)',
+    'Фонарь не гаснет после смерти': 'La lanterna resta accesa dopo la morte',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': 'La lanterna a mano accesa torna accesa quando ricompari dopo la morte',
     # Add to Steam
     "Добавить в Steam": "Aggiungi a Steam",
     "Игра в библиотеке Steam запускается сразу, с настройками этого лаунчера": "Dalla libreria di Steam il gioco si avvia subito, con le impostazioni di questo launcher",
@@ -4822,6 +4830,8 @@ FR = {
     "Тела и предметы разлетаются от ударов": "Les cadavres et les objets sont projetés quand on les frappe",
     'L3: прыжок на бегу': 'L3 saute en courant',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': 'En courant avec rond maintenu, L3 saute comme un nouvel appui sur rond. Patch de Kyo (de bbhost)',
+    'Фонарь не гаснет после смерти': 'La lanterne reste allumée après la mort',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': 'La lanterne allumée se rallume quand vous réapparaissez après une mort',
     # Add to Steam
     "Добавить в Steam": "Ajouter à Steam",
     "Игра в библиотеке Steam запускается сразу, с настройками этого лаунчера": "Depuis la bibliothèque Steam, le jeu démarre directement avec les réglages de ce launcher",
@@ -5871,6 +5881,8 @@ DE = {
     "Тела и предметы разлетаются от ударов": "Leichen und Objekte fliegen bei Treffern umher",
     'L3: прыжок на бегу': 'L3 springt beim Rennen',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': 'Beim Rennen mit gehaltenem Kreis springt L3 wie ein erneuter Druck auf Kreis. Patch von Kyo (aus bbhost)',
+    'Фонарь не гаснет после смерти': 'Die Laterne bleibt nach dem Tod an',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': 'Eine brennende Handlaterne brennt wieder, wenn du nach dem Tod zurückkehrst',
     # Add to Steam
     "Добавить в Steam": "Zu Steam hinzufügen",
     "Игра в библиотеке Steam запускается сразу, с настройками этого лаунчера": "Aus der Steam-Bibliothek startet das Spiel direkt, mit den Einstellungen dieses Launchers",
@@ -6509,6 +6521,8 @@ ZH_CN = {
     'Тела и предметы разлетаются от ударов': '尸体和物品被击中时会飞散',
     'L3: прыжок на бегу': '奔跑时按 L3 跳跃',
     'На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)': '按住圆圈奔跑时，L3 会像再次按下圆圈一样跳跃。Kyo 的补丁（来自 bbhost）',
+    'Фонарь не гаснет после смерти': '死亡后提灯保持点亮',
+    'Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти': '点亮的手提灯在死亡后复活时会重新点亮',
     'shadnet-p2p: на вашем ПК или VPS': 'shadnet-p2p：在你的电脑或 VPS 上',
     'Платиновый': '白金',
     'Золотой': '金',

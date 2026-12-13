@@ -780,6 +780,13 @@ inline const char* MenuTranslation(MenuLanguage language, const char* english) {
       "L3 springt beim Rennen",
       "L3 pula ao correr",
       "奔跑时按 L3 跳跃"}},
+    {"The lantern stays lit after death",
+     {"La linterna sigue encendida al morir",
+      "La lanterna resta accesa dopo la morte",
+      "La lanterne reste allumée après la mort",
+      "Die Laterne bleibt nach dem Tod an",
+      "A lanterna continua acesa após a morte",
+      "死亡后提灯保持点亮"}},
     // The game's System menu pages (bbport_game_menu.cpp).
     {"Display",
      {"Imagen",

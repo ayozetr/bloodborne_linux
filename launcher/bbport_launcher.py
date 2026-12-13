@@ -167,6 +167,8 @@ TWEAKS = [
     ("tweak_ragdoll", "Физика тел как в Dark Souls", "Тела и предметы разлетаются от ударов"),
     ("tweak_l3_run_jump", "L3: прыжок на бегу",
      "На бегу с зажатым кругом L3 прыгает, как повторное нажатие круга. Патч Kyo (из bbhost)"),
+    ("tweak_lantern_persists", "Фонарь не гаснет после смерти",
+     "Зажжённый ручной фонарь снова горит, когда вы возвращаетесь после смерти"),
 ]
 # Loading and smoothness (patches from bbhost, applied at start): bbport.ini key, title, subtitle,
 # default.

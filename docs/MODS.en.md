@@ -58,7 +58,10 @@ A shadPS4-style folder next to the game folder, `<game folder>-mods/dvdroot_ps4/
 example `CUSA03173-mods` next to `CUSA03173`), is loaded too, before the mods in the list. You
 can also choose a folder that holds `dvdroot_ps4` directly as the mods folder: it is then loaded
 as one mod. **Load mods** turns all of them off. The field of view works the same way, as files
-laid under the mods; it is a setting of its own and stays on when mods are off.
+laid under the mods; it is a setting of its own and stays on when mods are off. So does **The
+lantern stays lit after death** (Cheats page), which adds two events to the game's
+`event/common.emevd.dcx`: a mod that replaces that file wins, and the lantern then goes out at
+each death as in the game.
 
 ### How it works
 
