@@ -36,5 +36,8 @@ bool ShowsCursor();
 bool HandleKey(const SDL_KeyboardEvent& key);
 /// A team screen with a text box focused wants the system's text input.
 bool WantsTextInput(bool box_focused);
+/// This port's settings menu: the co-op's section (only with the co-op on); true when a setting
+/// changed (saved with the menu's).
+bool Settings();
 
 } // namespace BbYtOverlay

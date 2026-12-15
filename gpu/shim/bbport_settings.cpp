@@ -74,6 +74,26 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.debug_view = std::clamp(i, 0, DebugViewCount - 1);
     } else if (key == "show_fps") {
         v.show_fps = i != 0;
+    } else if (key == "compass") {
+        v.coop_compass = i != 0;
+    } else if (key == "compass_position") {
+        for (int p = 0; p < CoopCompassPositionCount; ++p) {
+            if (value == CoopCompassPositionNames[p]) {
+                v.coop_compass_position = p;
+            }
+        }
+    } else if (key == "bloodstains") {
+        v.coop_bloodstains = i != 0;
+    } else if (key == "team_pings") {
+        v.coop_team_pings = i != 0;
+    } else if (key == "ping_key") {
+        for (int k = 0; k < CoopPingKeyCount; ++k) {
+            if (value == CoopPingKeyNames[k]) {
+                v.coop_ping_key = k;
+            }
+        }
+    } else if (key == "free_camera") {
+        v.coop_free_camera = i != 0;
     } else if (key == "menu_pad_hold_ms") {
         v.menu_pad_hold_ms = std::clamp(i, 0, 5000);
     } else if (key == "vbao") {
@@ -505,6 +525,14 @@ void Save() {
     put("reactive_max", fixed(v.reactive_max, 2));
     put("debug_view", std::to_string(v.debug_view.load()));
     put("show_fps", flag(v.show_fps));
+    // Yharnam Together's co-op, under its keys (its launcher and overlay read the same file).
+    put("compass", flag(v.coop_compass));
+    put("compass_position",
+        CoopCompassPositionNames[std::clamp(v.coop_compass_position.load(), 0, CoopCompassPositionCount - 1)]);
+    put("bloodstains", flag(v.coop_bloodstains));
+    put("team_pings", flag(v.coop_team_pings));
+    put("ping_key", CoopPingKeyNames[std::clamp(v.coop_ping_key.load(), 0, CoopPingKeyCount - 1)]);
+    put("free_camera", flag(v.coop_free_camera));
     put("vbao", flag(v.vbao));
     put("camera_speed_x", fixed(v.camera_speed[1], 2));
     put("camera_speed_y", fixed(v.camera_speed[0], 2));

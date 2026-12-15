@@ -48,6 +48,12 @@ enum class MenuLanguage {
 /// bbport.ini / BB_MENU_LANGUAGE codes, indexed by MenuLanguage.
 inline constexpr const char* MenuLanguageCodes[] = {"en", "ru", "es", "it", "fr", "de", "pt_BR",
                                                     "zh_CN"};
+/// Yharnam Together's co-op compass places and ping keys (its bbport_settings.h), as bbport.ini
+/// names them.
+inline constexpr const char* CoopCompassPositionNames[] = {"top", "bottom", "reticle"};
+inline constexpr int CoopCompassPositionCount = 3;
+inline constexpr const char* CoopPingKeyNames[] = {"T", "V", "Z", "X", "B", "H", "N", "Y", "U", "O", "P", "CapsLock"};
+inline constexpr int CoopPingKeyCount = int(sizeof(CoopPingKeyNames) / sizeof(CoopPingKeyNames[0]));
 /// Each language's own name, for the selector.
 inline constexpr const char* MenuLanguageNames[] = {"English", "Русский", "Español",
                                                     "Italiano", "Français", "Deutsch",
@@ -184,6 +190,15 @@ struct Values {
     std::atomic<bool> mute_unfocused{false};
     /// A short chime of our own when a trophy notice shows.
     std::atomic<bool> trophy_sound{true};
+    /// Yharnam Together's co-op (docs/YT-COOP.md), under its own bbport.ini keys and defaults: the
+    /// teammate compass and where it is (CoopCompassPosition), the party's bloodstains on it, team
+    /// pings and their key (an index into CoopPingKeyNames, kept by name), the free camera's hotkey.
+    std::atomic<bool> coop_compass{true};
+    std::atomic<int> coop_compass_position{0};
+    std::atomic<bool> coop_bloodstains{true};
+    std::atomic<bool> coop_team_pings{true};
+    std::atomic<int> coop_ping_key{0};
+    std::atomic<bool> coop_free_camera{false};
     /// The settings menu's position (fraction of the screen), -1 until it is moved.
     std::atomic<float> menu_x{-1.0f}, menu_y{-1.0f};
     // FSR 4 checks (menu): the provider's auto exposure, the jitter sign it is given.

@@ -187,9 +187,15 @@ const char* MenuText(const char* english, const char* russian) {
     return Translate(Get().menu_language, english, russian);
 }
 
-/// This port's menu language, by its code, in Yharnam Together's list.
+/// This port's settings into Yharnam Together's names: the menu language, by its code, in its list;
+/// the co-op's own choices (bbport.ini under its keys, this port's menu's Co-op section).
 void Sync() {
-    const auto own = ::BbSettings::Get().menu_language.load();
+    const auto& mine = ::BbSettings::Get();
+    Get().compass = mine.coop_compass.load();
+    Get().compass_position = std::clamp(mine.coop_compass_position.load(), 0, CompassPositionCount - 1);
+    Get().bloodstains = mine.coop_bloodstains.load();
+    Get().team_pings = mine.coop_team_pings.load();
+    const auto own = mine.menu_language.load();
     const char* code = ::BbSettings::MenuLanguageCodes[std::size_t(own)];
     for (int l = 0; l < MenuLanguageCount; ++l) {
         if (std::string_view(code) == language_codes[l]) {
@@ -296,8 +302,38 @@ BbOverlayInput::Screens OpenScreens() {
             .travel = TeamTravel::Asking()};
 }
 
-/// The ping key (Yharnam Together's bbport.ini ping_key: T by default).
-const char* ping_key = "T";
+/// The ping key: BB_COOP_PING_KEY, else bbport.ini's ping_key (T by default).
+const char* ping_key_override = nullptr;
+const char* PingKey() {
+    if (ping_key_override) {
+        return ping_key_override;
+    }
+    const int key = std::clamp(::BbSettings::Get().coop_ping_key.load(), 0, ::BbSettings::CoopPingKeyCount - 1);
+    return ::BbSettings::CoopPingKeyNames[key];
+}
+
+/// One setting's row of the menu's Co-op section: what it says when pointed at.
+/// Yharnam Together's texts name a button as {Square} (its menu draws the icon): here its name.
+void Explain(const char* text) {
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort) || ImGui::IsItemFocused()) {
+        std::string plain;
+        for (const char* c = text; *c; ++c) {
+            if (*c != '{' && *c != '}') {
+                plain += *c;
+            }
+        }
+        ImGui::SetItemTooltip("%s", plain.c_str());
+    }
+}
+bool Toggle(const char* label, std::atomic<bool>& value, const char* text) {
+    bool on = value.load();
+    const bool changed = ImGui::Checkbox(label, &on);
+    if (changed) {
+        value = on;
+    }
+    Explain(text);
+    return changed;
+}
 
 } // namespace
 
@@ -320,7 +356,7 @@ void Init(ImFont* sans) {
     serif_font = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(bb_serif_ttf),
                                                 int(bb_serif_ttf_end - bb_serif_ttf), 18.0f, &serif_config);
     if (const char* key = std::getenv("BB_COOP_PING_KEY"); key && *key) {
-        ping_key = key;
+        ping_key_override = key;
     }
     initialized = true;
     std::printf("Overlay: Yharnam Together's co-op screens ready\n");
@@ -332,6 +368,9 @@ bool Read(bool own_menu_open) {
     }
     menu_open = own_menu_open;
     BbSettings::Sync();
+    // The free camera's setting, every frame (switched off: back at once), as Yharnam Together's
+    // overlay sets it.
+    bbcoop_set_free_camera(::BbSettings::Get().coop_free_camera ? 1 : 0);
     FreeCamera::flying = bbcoop_free_camera_on() != 0;
     const bool party = Party::Read(); // every frame, whatever else is drawn
     const bool pings = Pings::Read(); // before the compass, which shows them too
@@ -449,10 +488,73 @@ bool HandleKey(const SDL_KeyboardEvent& key) {
         return false;
     }
     // Yharnam Together's ping key pings where the camera aims; the game may see it too.
-    if (BbSettings::Get().team_pings && key.key == SDL_GetKeyFromName(ping_key)) {
+    if (BbSettings::Get().team_pings && key.key == SDL_GetKeyFromName(PingKey())) {
         bbcoop_ping_aim();
+        return false;
+    }
+    // F7 takes the camera from the hunter and back, when its setting allows it.
+    if (key.key == SDLK_F7 && ::BbSettings::Get().coop_free_camera) {
+        bbcoop_free_camera_toggle();
+        return true;
     }
     return false;
+}
+
+bool Settings() {
+    if (!initialized) {
+        return false;
+    }
+    auto& s = ::BbSettings::Get();
+    const auto T = [](const char* english, const char* russian) { return BbSettings::MenuText(english, russian); };
+    bool changed = false;
+    ImGui::SeparatorText(T("Co-op", "Кооператив"));
+    changed |= Toggle(T("Teammate compass", "Компас союзников"), s.coop_compass,
+                      T("A strip turned with the camera shows where each hunter of your party on this map is "
+                        "and how far, with their initial. One behind you sits at its end with an arrow.",
+                        "Полоса, повёрнутая вместе с камерой, показывает, где каждый охотник вашей группы на "
+                        "этой карте и как далеко, с его инициалом. Тот, кто позади, стоит на её краю со стрелкой."));
+    const char* places[] = {T("Top", "Сверху"), T("Bottom", "Снизу"), T("Around the middle", "Вокруг центра")};
+    int place = std::clamp(s.coop_compass_position.load(), 0, ::BbSettings::CoopCompassPositionCount - 1);
+    ImGui::BeginDisabled(!s.coop_compass);
+    if (ImGui::Combo(T("Compass position", "Положение компаса"), &place, places, IM_ARRAYSIZE(places))) {
+        s.coop_compass_position = place;
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    Explain(T("Top or bottom of the screen: a strip. Around the middle: the markers on a ring round "
+              "the centre of the screen, ahead at the top.",
+              "Сверху или снизу экрана: полоса. Вокруг центра: метки на кольце вокруг середины "
+              "экрана, впереди сверху."));
+    changed |= Toggle(T("Bloodstains on compass and map", "Пятна крови на компасе и карте"), s.coop_bloodstains,
+                      T("Where your echoes lie after a death: on the compass on this map, on the map on "
+                        "every map. Only you see your bloodstain.",
+                        "Где лежат ваши отголоски после смерти: на компасе на этой карте, на карте на всех "
+                        "картах. Ваше пятно крови видите только вы."));
+    changed |= Toggle(T("Team pings", "Метки команды"), s.coop_team_pings,
+                      T("Mark a spot for your team for 20 seconds: double tap the touchpad or press the ping key "
+                        "where you aim (on the enemy you are locked on to), {Square} on the map. Your team sees it "
+                        "in the world, on the compass and on the map.",
+                        "Отметьте место для команды на 20 секунд: двойное касание сенсорной панели или клавиша "
+                        "метки туда, куда вы смотрите (на врага, на котором фиксирован взгляд), {Square} на "
+                        "карте. Команда видит метку в мире, на компасе и на карте."));
+    int key = std::clamp(s.coop_ping_key.load(), 0, ::BbSettings::CoopPingKeyCount - 1);
+    ImGui::BeginDisabled(!s.coop_team_pings || ping_key_override != nullptr);
+    if (ImGui::Combo(T("Ping key", "Клавиша метки"), &key, ::BbSettings::CoopPingKeyNames,
+                     ::BbSettings::CoopPingKeyCount)) {
+        s.coop_ping_key = key;
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    Explain(T("The keyboard key that pings where you aim.", "Клавиша, ставящая метку туда, куда вы смотрите."));
+    changed |= Toggle(T("Free camera hotkey", "Клавиша свободной камеры"), s.coop_free_camera,
+                      T("F7, or {Square} while holding {L3}, takes the camera away from your hunter: the left stick or "
+                        "WASD flies it, the right stick or the mouse turns it, {R1} and {L1} go up and down, {R2} "
+                        "held flies fast and {L2} slow. Your hunter stands still meanwhile; the same key brings the "
+                        "camera back.",
+                        "F7 или {Square} с зажатым {L3} отделяет камеру от охотника: левый стик или WASD двигают её, "
+                        "правый стик или мышь поворачивают, {R1} и {L1} — вверх и вниз, с зажатым {R2} быстрее, с "
+                        "{L2} медленнее. Охотник тем временем стоит; та же клавиша возвращает камеру."));
+    return changed;
 }
 
 bool WantsTextInput(bool box_focused) {

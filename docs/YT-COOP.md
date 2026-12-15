@@ -72,7 +72,12 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
   - YT's settings (`BbSettings`), by the same names, shadowing this port's inside that file: the
     menus' language follows this port's menu by its code (YT's translations of its texts, its
     `bbport_menu_texts.inc`, in every language this port's menu has); the co-op's own choices
-    (compass on, at the top, bloodstains, team pings) are YT's defaults for now.
+    come from this port's settings.
+  - The co-op's settings: bbport.ini under YT's own keys and defaults (`compass`,
+    `compass_position`, `bloodstains`, `team_pings`, `ping_key`, `free_camera`), in a Co-op
+    section of this port's menu shown only with the co-op on (`BbYtOverlay::Settings`), worded
+    with YT's texts and their translations. F7 takes the free camera when it is allowed; the ping
+    key pings where the camera aims. `BB_COOP_PING_KEY` overrides the key.
   - The sign-in problem's words (YT's `BbGameMenu::SignInNotice`), the serif and Thai fonts,
     the art (`coop_art.bin`, `party_icons.bin`, embedded), and YT's helpers compiled from the
     vendored copy as they are (`bbport_game_art.cpp`, `bbport_coop_art.cpp`,
@@ -86,9 +91,9 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
     without), as YT's overlay does.
   - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`).
   - Not yet: the map screen (YT's `Map`: its charts, art and 3D view from the game's map files;
-    the travel question names no lamp meanwhile), the controls' key names (YT's controls are not
-    this port's: the screens show the game's key guide icons), the HUD's shift to the frame's
-    edges, YT's settings page for the co-op and the free camera's hotkey (F7).
+    the travel question names no lamp meanwhile; `map_fog` and `map_3d` come with it), the
+    controls' key names (YT's controls are not this port's: the screens show the game's key guide
+    icons), the HUD's shift to the frame's edges.
 
 ### What this port adds for it
 
@@ -217,8 +222,7 @@ the world following the server's log. Join by code opened this port's on-screen 
 
 Next:
 
-1. **The rest of YT's UI.** The map screen (`Map`), YT's co-op settings page (its `BbSettings`
-   co-op keys in bbport.ini and this port's menu), the free camera's F7, YT's renderer hooks
+1. **The rest of YT's UI.** The map screen (`Map`), YT's renderer hooks
    (party portraits in the texture cache), its pad hooks (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
@@ -226,7 +230,8 @@ Next:
    files over the game's (`coop-game/CUSA03173`).
 3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's
    tunnel) that starts `tools/yt_server.sh`'s server for the host.
-4. **Checks against this port's own patches**: the L3 run-jump, the game menu's hooks, the frame
+4. **Checks against this port's own patches**: this port's own free camera (Game effects,
+   Cross + L3) beside YT's, the L3 run-jump, the game menu's hooks, the frame
    rate hooks, the kit restore (`gpu/games/bloodborne_kit_restore.cpp`, which undoes BBSC's kit),
    and BBSC itself: YT and BBSC patch the same sites (the bells), so a game runs one or the other.
 5. **A real game** with a second player (another PC, or a YT player on Windows or Linux) on such a

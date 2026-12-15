@@ -476,6 +476,10 @@ void Menu() {
     if (AtlasOn()) {
         BbMap::Settings();
     }
+    // Yharnam Together's co-op (only with it on): its compass, pings and free camera.
+    if (BbYtOverlay::Settings()) {
+        dirty = true;
+    }
     ImGui::SeparatorText(BbSettings::MenuText("Other", "Прочее"));
     Checkbox(BbSettings::MenuText("FPS counter in corner", "Счётчик FPS в углу"), s.show_fps);
     Checkbox(BbSettings::MenuText("Mute in the background", "Без звука в фоне"), s.mute_unfocused);
