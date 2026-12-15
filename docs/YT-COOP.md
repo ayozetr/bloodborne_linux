@@ -53,6 +53,13 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
   at `0x200000000` for the same reason. A module at `0x7f…` shows placeholders in the party HUD.
 - **Exports.** The module is built with hidden symbols; `include/bbcoop.h` exports YT's `bbcoop_*`
   C API (92 functions) so the renderer and the runtime can find them with `dlsym`.
+- **The bridge.** YT's UI calls the co-op's C API by name. In this port the UI is in the GPU
+  library and the co-op in the module, which the runtime opens only for online play, so
+  `gpu/shim/bbport_coop_bridge.cpp` (written by `tools/yt_bridge.py` from `bbcoop.h`) gives the GPU
+  library every `bbcoop_*` name (hidden): the first call finds the module's function with `dlsym`
+  (the module the runtime loaded, `BB_NET_MODULE`, asked again until it is there); without the
+  module it does nothing and returns zero, as the co-op off. YT's UI code can then be taken
+  unchanged.
 
 ### What this port adds for it
 
@@ -104,6 +111,8 @@ others run. That is why the vendor copy must follow YT's releases.
    above (YT's own is in its `bbport/src/` or `bbport/gpu/`).
 6. Run it (below) and check `Co-op features: N/M on` in the log: a site YT moved or added that this
    port's own patches overlap shows there.
+7. Regenerate the GPU library's bridge to the co-op API: `python3 tools/yt_bridge.py`
+   (`tests/test_yt_bridge.py` fails while it is out of date with `bbcoop.h`).
 
 ## Running it (developers, for now)
 
