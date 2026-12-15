@@ -14,6 +14,8 @@ The same documents, with a few pages written for players, make up the
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md): common problems and what to do.
 - [ONLINE.md](ONLINE.md): online play and co-op: the account, the bells, the ports.
 - [SERVER.md](SERVER.md): hosting your own co-op server for a group of friends.
+- [YT-COOP.md](YT-COOP.md): Yharnam Together's seamless co-op in this port (in progress): how it
+  is built in, and how to update it to a new Yharnam Together release.
 - [MODS.en.md](MODS.en.md): file mods and third-party patches.
 - [ACHIEVEMENTS.md](ACHIEVEMENTS.md): RecompAchievements: linking an account, what earns what,
   hardcore and softcore, and what is sent.

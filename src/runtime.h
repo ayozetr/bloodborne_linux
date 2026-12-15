@@ -124,6 +124,9 @@ void *runtime_low_map(size_t size, int prot);
 void runtime_low_protect(uintptr_t start, size_t size, int prot);
 /* bbport: the low region's mapping holding address: 1 with its PS4 protection bits and end. */
 int runtime_memory_low_info(uintptr_t address, int *prot, uintptr_t *end);
+int runtime_memory_protection(uintptr_t address, uintptr_t *start, uintptr_t *end, uint32_t *prot);
+const uint64_t *runtime_memory_generation(void);
+int32_t runtime_trophy_unlock_from_party(int32_t id);
 uintptr_t runtime_ajm_resolve(const char *name);
 void runtime_ajm_report(void);
 uintptr_t runtime_audio_resolve(const char *name);

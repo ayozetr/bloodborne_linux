@@ -439,6 +439,8 @@ if (BB_NET)
         MINIUPNPC_INCLUDE AND MINIUPNPC_LIBRARY)
         add_subdirectory(bbnet20)
         message(STATUS "Online module: on (libbbnet20.so)")
+        # Yharnam Together's seamless co-op, a second online module (docs/YT-COOP.md).
+        add_subdirectory(bbnetyt)
     else()
         # Named one by one (#145: "the build has no online module" with no hint why).
         set(missing "")

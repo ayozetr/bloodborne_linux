@@ -107,6 +107,7 @@ BB_ENV(BB_SHADER_PROGRESS, SETTING, "=0: no shader compilation progress on scree
 BB_ENV(BB_SHADNET_NPID, SETTING, "the shadNet account name (the launcher's)")
 BB_ENV(BB_SHADNET_PASSWORD, SETTING, "the shadNet account password (the launcher's)")
 BB_ENV(BB_SHADNET_SERVER, SETTING, "the shadNet server")
+BB_ENV(BB_SHADNET_SERVER_KEY, SETTING, "Yharnam Together's co-op: the server's public key, for its encrypted link (docs/YT-COOP.md)")
 BB_ENV(BB_SHADNET_TOKEN, SETTING, "the shadNet account token (the launcher's)")
 BB_ENV(BB_SHADNET_WEBAPI, SETTING, "the shadNet web API server")
 BB_ENV(BB_SKIP_CPU_CHECK, SETTING, "=1: skip the check of the processor's instructions (AVX, BMI1, LZCNT...) before the game starts")

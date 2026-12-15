@@ -492,6 +492,14 @@ static ABI int32_t trophy_info(int32_t ctx,int32_t handle,int32_t id,void *detai
     (void)id; return trophy_game_info(ctx,handle,details,data);
 }
 
+/* bbport: a trophy a co-op teammate earned (Yharnam Together's co-op, gpu/bbnetyt; its
+ * runtime has the same call). Only logged, as there: neither 0.7's history nor
+ * RecompAchievements count a trophy this game did not earn itself. */
+int32_t runtime_trophy_unlock_from_party(int32_t id) {
+    printf("Runtime: trophy %d unlocked by a teammate (not recorded here)\n",id);
+    return 0;
+}
+
 /* ---- PlayGo: fully installed package ---- */
 static int playgo_handle, playgo_chunks=-1;
 static ABI int32_t playgo_init(const void *params) {

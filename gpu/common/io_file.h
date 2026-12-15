@@ -81,6 +81,11 @@ public:
         return file && fstat(fileno(file), &info) == 0 ? u64(info.st_size) : 0;
     }
 
+    /// To `offset` bytes from the start (shadPS4's Seek from SetOrigin; the co-op's param.sfo reader).
+    bool Seek(s64 offset) const {
+        return file && std::fseek(file, static_cast<long>(offset), SEEK_SET) == 0;
+    }
+
     /// Fills a contiguous container (count of elements read) or one object (1 or 0).
     template <typename T>
     std::size_t Read(T& data) const {

@@ -1,0 +1,150 @@
+# Yharnam Together's seamless co-op in this port
+
+Status: **work in progress, branch `feat/yt-coop`**. Nothing here is in a release yet.
+
+[Yharnam Together](https://github.com/Amanises-Yharnam-Together/BBSC-Yharnam-Together) (YT) is a
+seamless co-op for Bloodborne in the spirit of Elden Ring Seamless Co-op: teams of up to five, one
+shared world on a server one of the players runs, no bells or Insight. It is written for the
+Windows "Bloodborne PC" port (Supermedo / AdrianCsT, a bbport 0.4–0.5 with shadPS4's renderer);
+Rijaak keeps its Linux and Steam Deck build
+([Rijaak/BBSC---Linux-and-Steamdeck](https://github.com/Rijaak/BBSC---Linux-and-Steamdeck)).
+
+This port carries YT's co-op on its own engine (bbport 0.7) so that its players can join YT
+players on Windows, Linux and the Deck. The aim is the **same protocol and the same co-op
+version** as YT's releases: a game of this port and one of YT's own build play together.
+
+## How it fits together
+
+```
+bb-probe (runtime, src/)          libbbgpu.so (renderer, overlay)
+   │  BB_ONLINE=1, BB_NET_MODULE=…/libbbnetyt.so
+   ▼
+libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
+   ├─ vendor/      YT's sources, unchanged (tools/yt_vendor.py)
+   │    ├─ emulator/src/core/libraries/{network,np}, shadnet/   the PS4 network and PSN libraries
+   │    │                                                       (YT's shadp2p fork: server link,
+   │    │                                                       RPC tunnel, link crypto)
+   │    ├─ emulator/src/core/bloodborne_*.cpp                   the co-op's game code (~57k lines)
+   │    ├─ server/coop/*                                        files shared with the co-op server
+   │    └─ bbport/gpu/bbcoop/, bbcoop.h                         YT's port glue (bbcoop_* C API)
+   ├─ include/     this port's stand-ins for the rest of shadPS4 (taken from gpu/bbnet20's)
+   └─ bbnet_glue.cpp   the bbnet ABI (gpu/bbnet20/bbnet.h): registration, bbnet_image_ready
+```
+
+- **The module.** `libbbnetyt.so` speaks the same ABI as `libbbnet20.so` (`bbnet_init`,
+  `bbnet_resolve`, `bbnet_image_ready`, `bbnet_start`), so the runtime loads it like any online
+  module (`src/runtime_net.c`). It is built when the online module's libraries are there
+  (`gpu/CMakeLists.txt`, `build.sh`).
+- **Registration** (`bbnet_init`): YT's network and NP libraries, the list YT's own glue registers
+  (`bbport/gpu/bbnet/bbnet_glue.cpp` there). YT's NP manager starts the shadNet session when it is
+  registered, so `bbnet_start` does nothing (bbnet20 starts it there).
+- **Installation** (`bbnet_image_ready`): for Bloodborne only. The game's code mappings are made
+  writable (YT's loader installs the co-op before it protects the image, this one after; the co-op
+  also turns some patches on and off while the game runs), 1 MiB of executable memory in the
+  loader's low region is taken for the hooks' trampolines (within 2 GiB of the image), and
+  `bbcoop_install` does the rest: YT's 211 sites (51 byte patches, 134 hooks, 26 checked calls,
+  `bloodborne_patch_sites.h`), each byte-checked against the 1.09 executable. YT's code itself
+  does nothing without `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`.
+- **Addresses.** YT and this port both run the game's own code at image base + eboot offset, so
+  YT's fixed 1.09 offsets need no change.
+- **40-bit pointers.** PS4 code keeps pointers in 40-bit fields, and the co-op hands the game
+  pointers to its own static data (the party list's texts). The module is linked at
+  `0x300000000` (`-Ttext-segment`), under the loader's low region; YT links its `libbbgpu.so`
+  at `0x200000000` for the same reason. A module at `0x7f…` shows placeholders in the party HUD.
+- **Exports.** The module is built with hidden symbols; `include/bbcoop.h` exports YT's `bbcoop_*`
+  C API (92 functions) so the renderer and the runtime can find them with `dlsym`.
+
+### What this port adds for it
+
+| Where | What | Why |
+| --- | --- | --- |
+| `src/runtime_memory/gpu_traps.c` | `runtime_memory_protection` | YT's `MemoryManager::QueryProtection` (`bbcoop/memory.cpp`): the mapping holding an address, with its start, end and PS4 protection, in the PS4 range or the low region (the image). YT's runtime has the same call. `runtime_memory_generation` was already there. |
+| `src/runtime_services.c` | `runtime_trophy_unlock_from_party` | A trophy a teammate earned. Only logged, as in YT: neither 0.7's trophy history nor RecompAchievements count a trophy this game did not earn. |
+| `gpu/common/io_file.h` | `IOFile::Seek` | YT's `param.sfo` reader (`core/file_format/psf.cpp`). |
+| `gpu/bbnetyt/include/` | shadPS4 stand-ins | Copies of `gpu/bbnet20/include` and `compat`, with what YT's code needs on top: `core/memory.h` (YT's declarations), `common/memory_patcher.h` (declarations only; YT's `coop.cpp` defines them), `core/emulator_settings.h` (`GetShadNetServerKey`, `BB_SHADNET_SERVER_KEY`), `common/logging/log.h` (`LOG_NOTICE`, `LOG_INFO_ON` over this port's log). |
+
+YT's co-op logs through this port's GPU log: `BB_GPU_LOG=info` shows its lines (`Run: Revision`,
+`Co-op features: N/67 on`, the team lobby, the packet link).
+
+### The build check on join
+
+Each game tells the server and its peers its build as a fingerprint
+(`server/coop/build_fingerprint.h`). Only two fields refuse a game: the co-op **version** and the
+co-op **protocol** (`CoopFrameProtocol`). The others (`revision`, `eboot`, `events`, `patches`,
+`pbin`, settings) only warn the player that their installation differs. This port's build differs
+in revision and patches, so it links with a warning, as long as its YT sources are the release the
+others run. That is why the vendor copy must follow YT's releases.
+
+## Updating to a new Yharnam Together release
+
+1. Get the release's sources at its tag (the Linux repository follows the Windows one and has the
+   same co-op code):
+   ```sh
+   git clone --depth 1 --branch v1.5.0.5.4 https://github.com/Rijaak/BBSC---Linux-and-Steamdeck.git /tmp/yt
+   ```
+   Only read it: nothing from it is built or run outside this module.
+2. Copy it in: `python3 -I tools/yt_vendor.py /tmp/yt`. The script takes the sources YT's own port
+   build compiles into its co-op library and every header they include, keeps their paths, records
+   the tag and commit in `gpu/bbnetyt/vendor/VENDOR.txt`, and prints the files that came and went.
+   `--dry-run` only prints.
+3. Read what changed: `git diff --stat gpu/bbnetyt/vendor`, then the diff of
+   `vendor/bbport/gpu/bbcoop/` (YT's glue), `vendor/bbport/gpu/bbcoop.h` (the C API the renderer
+   uses) and `vendor/bbport/gpu/shim/` (YT's own stand-ins: a change there may need the same change
+   in `gpu/bbnetyt/include/`).
+4. Build: `bash build.sh`. A compile error is almost always a stand-in in `include/` that YT changed
+   on its side: compare it with its counterpart under `vendor/bbport/gpu/shim/` or
+   `vendor/bbport/gpu/shadps4/`. **After adding a header to `include/` that shadows one in
+   `vendor/`, delete the module's objects** (`find out/gpu/bbnetyt -name '*.o' -delete`): ninja's
+   dependency files still name the old header and would not rebuild.
+5. Check what the module needs from the rest of the port:
+   ```sh
+   nm -D --undefined-only out/gpu/libbbnetyt.so
+   ```
+   A new `runtime_*` or `bbgpu_*` call needs its counterpart in `src/` or `gpu/`, as in the table
+   above (YT's own is in its `bbport/src/` or `bbport/gpu/`).
+6. Run it (below) and check `Co-op features: N/M on` in the log: a site YT moved or added that this
+   port's own patches overlap shows there.
+
+## Running it (developers, for now)
+
+```sh
+BB_GPU_LOG=info BB_ONLINE=1 BB_NET_MODULE=$PWD/out/gpu/libbbnetyt.so \
+SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 \
+BB_SHADNET_SERVER=<host>:31314 BB_SHADNET_WEBAPI=http://<host>:31315 BB_SHADNET_SERVER_KEY=<key> \
+bash run.sh
+```
+
+At its start the co-op copies the save folder to `user/save-backups/<date-time>/`.
+
+## Status and what is left
+
+Phase 1 (done): YT's sources in, the module built, loaded and installed in the game. In a test
+without a server: 1399 network and PSN functions registered, `Co-op features: 66/67 on` (the one
+off, map item sync, is off by YT's own design while its channel table is in), the co-op server world and the team lobby start, and the title
+waits for the team screen.
+
+Next:
+
+1. **The team screen and the rest of YT's UI.** Continue, Load Game and New Game open YT's team
+   screen, so nothing can be played without it. YT draws it, the party list, the compass, the map,
+   pings, duels and trade in its `bbport/gpu/shim/bbport_overlay.cpp` (ImGui, ~9.3k lines) from
+   the `bbcoop_*_view()` calls; this port's overlay (`gpu/shim/bbport_overlay.cpp`) needs the same,
+   reaching the module through `dlsym`. Also YT's renderer hooks (party portraits in the texture
+   cache), its pad hooks (`bbcoop_party_death_pad`, the free camera) and its HUD patch
+   (`scripts/hud_patch.py` there).
+2. **The co-op event files.** YT's launcher plays from a folder of links with its co-op map event
+   files over the game's (`coop-game/CUSA03173`).
+3. **Launcher and server.** A co-op page (the host's address, the server key, the worlds list and
+   YT's tunnel), and starting YT's co-op server (C++/Qt6, `server/` there) for the host.
+4. **Checks against this port's own patches**: the L3 run-jump, the game menu's hooks, the frame
+   rate hooks, the kit restore (`gpu/games/bloodborne_kit_restore.cpp`, which undoes BBSC's kit),
+   and BBSC itself: YT and BBSC patch the same sites (the bells), so a game runs one or the other.
+5. **A real game** with a YT player on Windows or Linux.
+
+## Licensing
+
+YT's co-op, its network libraries and its server files are GPL-2.0-or-later (shadPS4 Emulator
+Project, shadNet Project, CLS_AMG and the YT contributors), with their original notices in
+`gpu/bbnetyt/vendor/`; `vendor/LICENSE` is YT's GPL-2.0 text. `server/coop/monocypher` is
+BSD-2-Clause. This port's files around them are GPL-2.0-or-later like the rest of bbport; the
+fork as a whole is GPL-3.0-or-later (`NOTICE`).

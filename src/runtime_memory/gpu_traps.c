@@ -217,6 +217,44 @@ int runtime_memory_vma_info(uintptr_t address, int *prot, int *type, uintptr_t *
     read_unlock();
     return ok;
 }
+/* bbport: the mapping holding `address` as the guest sees it, for the online module's co-op code
+ * (Yharnam Together's MemoryManager::QueryProtection, gpu/bbnetyt): 1 with the whole run of
+ * neighbouring mappings of the same protection (PS4 bits: 1 read, 2 write, 4 execute, 16/32 GPU)
+ * in the PS4 range, or the low region's range (the game's image, stacks); 0 when nothing is mapped
+ * there. Yharnam Together's runtime has the same call (bbport/src/runtime_memory.c there). */
+int runtime_memory_protection(uintptr_t address, uintptr_t *start, uintptr_t *end, uint32_t *prot) {
+    uintptr_t run_start=0, run_end=0;
+    uint32_t run_prot=0;
+    int found=0;
+    read_lock();
+    const size_t i=vma_index(address);
+    if (i<vma_count && vmas[i].start<=address && vmas[i].kind!=KIND_RESERVED) {
+        size_t first=i, last=i;
+        while (first && vmas[first-1].end==vmas[first].start && vmas[first-1].kind!=KIND_RESERVED && vmas[first-1].prot==vmas[i].prot) --first;
+        while (last+1<vma_count && vmas[last+1].start==vmas[last].end && vmas[last+1].kind!=KIND_RESERVED && vmas[last+1].prot==vmas[i].prot) ++last;
+        run_start=vmas[first].start; run_end=vmas[last].end; run_prot=(uint32_t)vmas[i].prot;
+        found=1;
+    } else if (address>=LOW_MIN && address<USER_MIN) {
+        for (size_t r=0;r<low_range_count;++r) {
+            const LowRange l=low_ranges[r];
+            if (address<l.start || address>=l.end) continue;
+            if (l.prot & (PROT_READ|PROT_WRITE|PROT_EXEC)) {
+                run_start=l.start; run_end=l.end;
+                run_prot=((l.prot & PROT_READ) ? 1u : 0u) | ((l.prot & PROT_WRITE) ? 2u : 0u) | ((l.prot & PROT_EXEC) ? 4u : 0u);
+                found=1;
+            }
+            break;
+        }
+    }
+    read_unlock();
+    /* Written after the lock: `prot` may be in the game's memory (a GPU-tracked page faults). */
+    if (found) {
+        if (start) *start=run_start;
+        if (end) *end=run_end;
+        if (prot) *prot=run_prot;
+    }
+    return found;
+}
 /* Writes through the backing view; 0 when part of the range has no backing. */
 /* Guest-visible writes from the GPU side (fence labels, WriteData, downloads): every byte is
  * stored once. glibc's memcpy copies 4-7 bytes as two overlapping 4-byte stores (the same
