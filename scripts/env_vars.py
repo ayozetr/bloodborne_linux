@@ -36,7 +36,9 @@ SCRIPT_SKIP = ('__pycache__', 'win-bench', 'ffx')
 # BB_* names in the code that are not environment variables (macros, include guards).
 # BB_PATH: Soulstruct's Bloodborne folder setting in Hunter's Atlas's generator
 # (tools/hunters-atlas/soulstruct_local_config.py), not read from the environment.
-NOT_VARIABLES = {'BB_ENV', 'BB_ENV_H', 'BB_PATH'}
+# BB_EMULATOR_SRC, BB_SERVER_SRC: CMake variables of Yharnam Together's build, which
+# tools/yt_vendor.py reads to know what to copy.
+NOT_VARIABLES = {'BB_ENV', 'BB_ENV_H', 'BB_PATH', 'BB_EMULATOR_SRC', 'BB_SERVER_SRC'}
 
 ENTRY = re.compile(r'^BB_ENV\((BB_[A-Z0-9_]+), ([A-Z]+), "((?:[^"\\]|\\.)*)"\)$')
 

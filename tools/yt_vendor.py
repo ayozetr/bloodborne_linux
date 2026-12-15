@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright 2026 bbport contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Copy Yharnam Together's co-op sources into gpu/bbnetyt/vendor (docs/YT-COOP.md).
+
+    python3 -I tools/yt_vendor.py /path/to/yt-checkout [--dry-run]
+
+The checkout is a clone of Yharnam Together at a release tag (the Linux one,
+github.com/Rijaak/BBSC---Linux-and-Steamdeck, or the Windows one it follows). Only files are
+read from it; nothing in it is built or run.
+
+What is copied: the sources Yharnam Together's own port build puts in its co-op library
+(bbport/gpu/CMakeLists.txt: the emulator's network and NP libraries, shadNet, the
+bloodborne_* co-op code, the shared server/coop files, bbport/gpu/bbcoop) and every header
+they include from the checkout, found the way its build finds them. Their port's own shims
+(bbport/gpu/shim, bbport/gpu/shadps4) come too, as the reference for ours in
+gpu/bbnetyt/include: they are not on the include path. Every file keeps its path in the
+checkout, unchanged; vendor/VENDOR.txt records the tag, the commit and the file list, and
+the files that left or arrived since the last copy are printed, so an update is: run this,
+build, read the diff of vendor/ (git diff --stat gpu/bbnetyt/vendor).
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VENDOR = os.path.join(ROOT, "gpu", "bbnetyt", "vendor")
+EXCLUDED = re.compile(r"np_trophy|trophy_ui|np_sns_facebook_dialog|np_profile_dialog/|np_commerce/")
+INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
+# Not copied: a single-header library this repository already has (gpu/third_party/httplib).
+SKIP = ("bbport/gpu/third_party/",)
+# Copied whole, beside the closure: the server's message definitions, compiled by protoc.
+EXTRA = ("server/src/shadnet.proto", "server/coop/coop.proto", "LICENSE")
+
+
+def sources(yt):
+    gpu = os.path.join(yt, "bbport", "gpu")
+    emu = os.path.join(yt, "emulator", "src")
+    found = [os.path.join(gpu, "bbcoop", f) for f in os.listdir(os.path.join(gpu, "bbcoop"))
+             if f.endswith(".cpp")]
+    for sub in ("core/libraries/network", "core/libraries/np", "shadnet"):
+        for top, _, files in os.walk(os.path.join(emu, sub)):
+            found += [os.path.join(top, f) for f in files if f.endswith(".cpp")]
+    found = [f for f in found if not EXCLUDED.search(f)]
+    cmake = open(os.path.join(gpu, "CMakeLists.txt"), encoding="utf-8").read()
+    found += [os.path.join(emu, m) for m in re.findall(r"\$\{BB_EMULATOR_SRC\}/(core/[\w/]+\.cpp)", cmake)]
+    found += [os.path.join(yt, "server", m)
+              for m in re.findall(r"\$\{BB_SERVER_SRC\}/(coop/[\w/]+\.cpp)", cmake)]
+    found.append(os.path.join(gpu, "bbcoop", "revision.cmake"))
+    return sorted(set(f for f in found if os.path.isfile(f)))
+
+
+def closure(yt):
+    gpu = os.path.join(yt, "bbport", "gpu")
+    search = [os.path.join(gpu, "shim"), os.path.join(gpu, "shadps4"), gpu,
+              os.path.join(yt, "emulator", "src"), os.path.join(yt, "server")]
+    seen, stack = set(), sources(yt)
+    while stack:
+        path = os.path.normpath(stack.pop())
+        if path in seen:
+            continue
+        seen.add(path)
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        for name in INCLUDE.findall(text):
+            for base in [os.path.dirname(path)] + search:
+                candidate = os.path.join(base, name)
+                if os.path.isfile(candidate):
+                    stack.append(candidate)
+                    break
+    files = {os.path.relpath(p, yt) for p in seen} | {e for e in EXTRA if os.path.isfile(os.path.join(yt, e))}
+    return sorted(f for f in files if not f.startswith(SKIP))
+
+
+def git(yt, *args):
+    return subprocess.run(["git", "-C", yt, *args], capture_output=True, text=True).stdout.strip()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("checkout")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+    yt = os.path.abspath(args.checkout)
+    if not os.path.isfile(os.path.join(yt, "bbport", "gpu", "bbcoop.h")):
+        sys.exit(f"{yt}: not a Yharnam Together checkout (no bbport/gpu/bbcoop.h)")
+    files = closure(yt)
+    old = set()
+    record = os.path.join(VENDOR, "VENDOR.txt")
+    if os.path.isfile(record):
+        old = {l.strip() for l in open(record, encoding="utf-8") if l.startswith(("bbport/", "emulator/", "server/", "LICENSE"))}
+    for f in sorted(old - set(files)):
+        print("gone:", f)
+    for f in sorted(set(files) - old):
+        print("new: ", f)
+    print(f"{len(files)} files")
+    if args.dry_run:
+        return
+    if os.path.isdir(VENDOR):
+        shutil.rmtree(VENDOR)
+    for f in files:
+        dest = os.path.join(VENDOR, f)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copyfile(os.path.join(yt, f), dest)
+    tag = git(yt, "describe", "--tags", "--exact-match") or git(yt, "describe", "--tags") or "?"
+    with open(record, "w", encoding="utf-8") as out:
+        out.write("Yharnam Together co-op sources, copied by tools/yt_vendor.py (docs/YT-COOP.md).\n")
+        out.write(f"tag: {tag}\ncommit: {git(yt, 'rev-parse', 'HEAD') or '?'}\n")
+        out.write(f"remote: {git(yt, 'remote', 'get-url', 'origin') or '?'}\n\n")
+        out.write("\n".join(files) + "\n")
+
+
+if __name__ == "__main__":
+    main()
