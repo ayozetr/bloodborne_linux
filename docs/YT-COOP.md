@@ -60,6 +60,35 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
   (the module the runtime loaded, `BB_NET_MODULE`, asked again until it is there); without the
   module it does nothing and returns zero, as the co-op off. YT's UI code can then be taken
   unchanged.
+- **The screens.** YT draws its co-op screens in its one overlay file, beside its own settings
+  menu. `tools/yt_ui.py` cuts the parts this port draws out of the vendored copy
+  (`vendor/bbport/gpu/shim/bbport_overlay.cpp`) by their namespaces, unchanged, into
+  `gpu/shim/yt/yt_overlay_parts.inc`: the co-op art and the game's menu art (`CoopArt`,
+  `MenuArt`), the menus' look (`Ui` up to its settings menu), and the screens from `Team` to
+  `Invasion`, then `TeamTravel`. A change this port must make inside them goes in
+  `gpu/shim/yt/yt_overlay.patch` (none yet), applied after the cut.
+  `gpu/shim/bbport_yt_overlay.cpp` includes them in its own namespace, gives them what they found
+  around them in YT's overlay, and runs them as YT's `Visible()` and `Render()` did:
+  - YT's settings (`BbSettings`), by the same names, shadowing this port's inside that file: the
+    menus' language follows this port's menu by its code (YT's translations of its texts, its
+    `bbport_menu_texts.inc`, in every language this port's menu has); the co-op's own choices
+    (compass on, at the top, bloodstains, team pings) are YT's defaults for now.
+  - The sign-in problem's words (YT's `BbGameMenu::SignInNotice`), the serif and Thai fonts,
+    the art (`coop_art.bin`, `party_icons.bin`, embedded), and YT's helpers compiled from the
+    vendored copy as they are (`bbport_game_art.cpp`, `bbport_coop_art.cpp`,
+    `bbport_party_icons.cpp`, `bbport_prompts.cpp`).
+  - This port's overlay (`gpu/shim/bbport_overlay.cpp`) calls it: `Read` in `Visible()`, the
+    textures before `NewFrame`, `Draw` before its own menu (which draws over the screens); a
+    screen with something to choose takes the keys, pad and mouse as the menu does, holds the
+    game's input and shows the cursor. ImGui's own keyboard and pad navigation is off while a
+    co-op screen has them (YT's screens move their focus themselves; with it on, Enter took the
+    team screen's search box). The ImGui backend keeps 256 texture sets with the co-op on (16
+    without), as YT's overlay does.
+  - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`).
+  - Not yet: the map screen (YT's `Map`: its charts, art and 3D view from the game's map files;
+    the travel question names no lamp meanwhile), the controls' key names (YT's controls are not
+    this port's: the screens show the game's key guide icons), the HUD's shift to the frame's
+    edges, YT's settings page for the co-op and the free camera's hotkey (F7).
 
 ### What this port adds for it
 
@@ -113,6 +142,11 @@ others run. That is why the vendor copy must follow YT's releases.
    port's own patches overlap shows there.
 7. Regenerate the GPU library's bridge to the co-op API: `python3 tools/yt_bridge.py`
    (`tests/test_yt_bridge.py` fails while it is out of date with `bbcoop.h`).
+8. Cut the screens again: `python3 tools/yt_ui.py` (the same test fails while they are out of
+   date). If YT renamed a namespace the script names it; if `yt_overlay.patch` no longer applies,
+   redo its change on the new code. Then build: a screen that calls something new of YT's overlay
+   (a setting, a helper of its own) fails to compile in `bbport_yt_overlay.cpp`, and the stand-in
+   goes there. Check the team screen in the game (below).
 
 ## Running it (developers, for now)
 
@@ -132,15 +166,20 @@ without a server: 1399 network and PSN functions registered, `Co-op features: 66
 off, map item sync, is off by YT's own design while its channel table is in), the co-op server world and the team lobby start, and the title
 waits for the team screen.
 
+Phase 2 (done): the team screen, the team loading screen, the party list, the compass, the pings,
+the cutscene vote, invasions, the free camera's line and the travel question, drawn by this port's
+overlay. In a test without a server: after the game's "not signed in" notice, Continue opens the
+team screen in the menus' language with YT's art ("Connecting to the co-op server…", five free
+places, the buttons that need the server greyed out); its search box takes the mouse and typing,
+and Begin the hunt loads the character into its own world.
+
 Next:
 
-1. **The team screen and the rest of YT's UI.** Continue, Load Game and New Game open YT's team
-   screen, so nothing can be played without it. YT draws it, the party list, the compass, the map,
-   pings, duels and trade in its `bbport/gpu/shim/bbport_overlay.cpp` (ImGui, ~9.3k lines) from
-   the `bbcoop_*_view()` calls; this port's overlay (`gpu/shim/bbport_overlay.cpp`) needs the same,
-   reaching the module through `dlsym`. Also YT's renderer hooks (party portraits in the texture
-   cache), its pad hooks (`bbcoop_party_death_pad`, the free camera) and its HUD patch
-   (`scripts/hud_patch.py` there).
+1. **The rest of YT's UI.** The map screen (`Map`), YT's co-op settings page (its `BbSettings`
+   co-op keys in bbport.ini and this port's menu), the free camera's F7, YT's renderer hooks
+   (party portraits in the texture cache), its pad hooks (`bbcoop_party_death_pad`) and its HUD
+   patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
+   game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
 2. **The co-op event files.** YT's launcher plays from a folder of links with its co-op map event
    files over the game's (`coop-game/CUSA03173`).
 3. **Launcher and server.** A co-op page (the host's address, the server key, the worlds list and
@@ -155,5 +194,6 @@ Next:
 YT's co-op, its network libraries and its server files are GPL-2.0-or-later (shadPS4 Emulator
 Project, shadNet Project, CLS_AMG and the YT contributors), with their original notices in
 `gpu/bbnetyt/vendor/`; `vendor/LICENSE` is YT's GPL-2.0 text. `server/coop/monocypher` is
-BSD-2-Clause. This port's files around them are GPL-2.0-or-later like the rest of bbport; the
+BSD-2-Clause; the Thai font (`bbport/gpu/third_party/fonts/NotoSansThai-Overlay.ttf`) is SIL OFL 1.1
+(its licence beside it). This port's files around them are GPL-2.0-or-later like the rest of bbport; the
 fork as a whole is GPL-3.0-or-later (`NOTICE`).

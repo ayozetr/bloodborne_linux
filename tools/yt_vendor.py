@@ -34,6 +34,21 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
 SKIP = ("bbport/gpu/third_party/",)
 # Copied whole, beside the closure: the server's message definitions, compiled by protoc.
 EXTRA = ("server/src/shadnet.proto", "server/coop/coop.proto", "LICENSE")
+# The co-op's UI, which this port's GPU library draws (gpu/shim/bbport_yt_overlay.cpp): Yharnam
+# Together's overlay (the reference the port's copy follows: tools/yt_ui.py compares it with a new
+# release's), its self-contained helpers (compiled as they are), its menus' translations, its art
+# and its Thai font.
+UI = ("bbport/gpu/shim/bbport_overlay.cpp", "bbport/gpu/shim/bbport_overlay.h",
+      "bbport/gpu/shim/bbport_game_art.cpp", "bbport/gpu/shim/bbport_game_art.h",
+      "bbport/gpu/shim/bbport_coop_art.cpp", "bbport/gpu/shim/bbport_coop_art.h",
+      "bbport/gpu/shim/bbport_party_icons.cpp", "bbport/gpu/shim/bbport_party_icons.h",
+      "bbport/gpu/shim/bbport_prompts.cpp", "bbport/gpu/shim/bbport_prompts.h",
+      "bbport/gpu/shim/bbport_prompt_sets.h", "bbport/gpu/shim/bbport_key_guide.h",
+      "bbport/gpu/shim/bbport_menu_focus.h", "bbport/gpu/shim/bbport_overlay_input.h",
+      "bbport/gpu/shim/bbport_party_layout.h", "bbport/gpu/shim/bbport_menu_texts.inc",
+      "bbport/gpu/art/coop_art.bin", "bbport/gpu/art/party_icons.bin",
+      "bbport/gpu/third_party/fonts/NotoSansThai-Overlay.ttf",
+      "bbport/gpu/third_party/fonts/LICENSE-NotoSansThai.txt")
 
 
 def sources(yt):
@@ -71,8 +86,9 @@ def closure(yt):
                 if os.path.isfile(candidate):
                     stack.append(candidate)
                     break
-    files = {os.path.relpath(p, yt) for p in seen} | {e for e in EXTRA if os.path.isfile(os.path.join(yt, e))}
-    return sorted(f for f in files if not f.startswith(SKIP))
+    extra = EXTRA + UI
+    files = {os.path.relpath(p, yt) for p in seen if not os.path.relpath(p, yt).startswith(SKIP)}
+    return sorted(files | {e for e in extra if os.path.isfile(os.path.join(yt, e))})
 
 
 def git(yt, *args):

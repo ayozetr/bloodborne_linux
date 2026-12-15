@@ -55,7 +55,7 @@ at its start (`Environment:` in the log) and warns about `BB_*` names it does no
 `=1: ...` / `=0: ...` / `=N: ...` say what that value does; `set: ...` means any value
 turns it on (even `0`).
 
-## Settings (109)
+## Settings (112)
 
 What players and the launchers set. The menu, bbport.ini and the launcher write most of them; set one by hand to override them.
 
@@ -72,6 +72,7 @@ What players and the launchers set. The menu, bbport.ini and the launcher write 
 | `BB_COMMUNITY_SERVER` | URL of the online pool server (default: the community server) |
 | `BB_CONFIG` | =path: the controls file (default bbport.ini) |
 | `BB_CONTENT_SKU` | =full / ...: the content profile run.py prepares |
+| `BB_COOP_PING_KEY` | Yharnam Together's co-op: the key that pings where the camera aims (SDL key name; T by default) |
 | `BB_CURSOR` | =0: the system's mouse cursor instead of the port's |
 | `BB_DECK_DESKTOP_INPUT` | =1: keep keyboard and mouse on a Steam Deck in game mode |
 | `BB_DISCORD` | =0: no Discord Rich Presence (the launcher's Discord switch) |
@@ -87,6 +88,7 @@ What players and the launchers set. The menu, bbport.ini and the launcher write 
 | `BB_FFX_VERSION` | =<part of a name>: the upscaler AMD's FSR DLLs run, from those the log lists (default: theirs) |
 | `BB_FPS` | =uncap (default) / 90 / 60 / 30: the frame rate (the launcher's) |
 | `BB_FPS_LIMIT` | =N: frame rate limit (the launcher's) |
+| `BB_ICONS_SET` | Yharnam Together's co-op screens: the button icons they draw (playstation, xbox, keyboard, switch) |
 | `BB_MENU_FPS_LIMIT` | =N (default 120, 0: none): frame rate cap while no character is in the world (title, character creation, loading screens) |
 | `BB_FRAME_GEN` | =fsr3 / dlss / fsr_amd (1: fsr3): frame generation |
 | `BB_FRAME_GEN_MULTIPLIER` | =2..4: frames shown per rendered one with frame generation |
@@ -142,6 +144,7 @@ What players and the launchers set. The menu, bbport.ini and the launcher write 
 | `BB_PAD_DEADZONE_OUTER` | =N (default 127): stick outer limit |
 | `BB_PAD_LIGHTBAR` | =RRGGBB: the light bar colour of DualShock 4 and DualSense pads (the launcher's Controls) |
 | `BB_PAD_MOTION` | =0 / 1: motion sensor emulation (over bbport.ini pad_motion) |
+| `BB_PARTY_HUD` | Yharnam Together's co-op: =0: the YOU ARE DOWN banner drawn by the overlay, not in the game's letters |
 | `BB_PATCHES` | =name,...: extra patches by name (patches.py) |
 | `BB_PROCESS_PRIORITY` | =normal / above / high: process priority on Windows (default above) |
 | `BB_RCA_ACHIEVEMENTS` | =1: RecompAchievements, the game's trophies earn the account's achievements (the launcher's switch; needs an account linked in the launcher) |

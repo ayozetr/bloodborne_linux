@@ -250,6 +250,16 @@ target_compile_definitions(bbgpu PRIVATE IMGUI_IMPL_VULKAN_NO_PROTOTYPES
     BB_FONT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/third_party/fonts/DejaVuSans.ttf")
 set_source_files_properties(shim/bbport_overlay.cpp PROPERTIES
     OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fonts/DejaVuSans.ttf")
+# Yharnam Together's co-op screens (shim/bbport_yt_overlay.cpp, docs/YT-COOP.md): its overlay's
+# self-contained helpers, compiled as they are from the vendored copy, and its art.
+set(BB_YT_SHIM ${CMAKE_CURRENT_SOURCE_DIR}/bbnetyt/vendor/bbport/gpu/shim)
+set(BB_YT_ART ${CMAKE_CURRENT_SOURCE_DIR}/bbnetyt/vendor/bbport/gpu/art)
+set(BB_YT_FONTS ${CMAKE_CURRENT_SOURCE_DIR}/bbnetyt/vendor/bbport/gpu/third_party/fonts)
+target_sources(bbgpu PRIVATE ${BB_YT_SHIM}/bbport_game_art.cpp ${BB_YT_SHIM}/bbport_coop_art.cpp
+    ${BB_YT_SHIM}/bbport_party_icons.cpp ${BB_YT_SHIM}/bbport_prompts.cpp)
+set_source_files_properties(shim/bbport_yt_overlay.cpp PROPERTIES
+    COMPILE_DEFINITIONS "BB_YT_COOP_ART_PATH=\"${BB_YT_ART}/coop_art.bin\";BB_YT_PARTY_ICONS_PATH=\"${BB_YT_ART}/party_icons.bin\";BB_YT_SERIF_FONT_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/third_party/fonts/DejaVuSerif.ttf\";BB_YT_THAI_FONT_PATH=\"${BB_YT_FONTS}/NotoSansThai-Overlay.ttf\""
+    OBJECT_DEPENDS "${BB_YT_ART}/coop_art.bin;${BB_YT_ART}/party_icons.bin;${CMAKE_CURRENT_SOURCE_DIR}/third_party/fonts/DejaVuSerif.ttf;${BB_YT_FONTS}/NotoSansThai-Overlay.ttf;${CMAKE_CURRENT_SOURCE_DIR}/shim/yt/yt_overlay_parts.inc")
 target_include_directories(bbgpu PRIVATE . shim layer games cp ${SHADER_INCLUDE} third_party/gcn/include third_party/half/include)
 if (WIN32)
     target_include_directories(bbgpu PUBLIC platform/win32/include)

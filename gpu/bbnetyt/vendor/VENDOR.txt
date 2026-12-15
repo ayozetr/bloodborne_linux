@@ -4,6 +4,8 @@ commit: acdf60a99455792ef3928851a48eb0fb1607a011
 remote: https://github.com/Rijaak/BBSC---Linux-and-Steamdeck.git
 
 LICENSE
+bbport/gpu/art/coop_art.bin
+bbport/gpu/art/party_icons.bin
 bbport/gpu/bbcoop.h
 bbport/gpu/bbcoop/bbcoop_internal.h
 bbport/gpu/bbcoop/coop.cpp
@@ -38,9 +40,24 @@ bbport/gpu/shadps4/core/libraries/kernel/process.h
 bbport/gpu/shadps4/core/libraries/kernel/time.h
 bbport/gpu/shadps4/core/libraries/system/systemservice.h
 bbport/gpu/shadps4/core/libraries/system/userservice.h
+bbport/gpu/shim/bbport_coop_art.cpp
+bbport/gpu/shim/bbport_coop_art.h
+bbport/gpu/shim/bbport_game_art.cpp
+bbport/gpu/shim/bbport_game_art.h
+bbport/gpu/shim/bbport_key_guide.h
 bbport/gpu/shim/bbport_latency_frames.h
+bbport/gpu/shim/bbport_menu_focus.h
 bbport/gpu/shim/bbport_menu_texts.inc
 bbport/gpu/shim/bbport_output_sizes.h
+bbport/gpu/shim/bbport_overlay.cpp
+bbport/gpu/shim/bbport_overlay.h
+bbport/gpu/shim/bbport_overlay_input.h
+bbport/gpu/shim/bbport_party_icons.cpp
+bbport/gpu/shim/bbport_party_icons.h
+bbport/gpu/shim/bbport_party_layout.h
+bbport/gpu/shim/bbport_prompt_sets.h
+bbport/gpu/shim/bbport_prompts.cpp
+bbport/gpu/shim/bbport_prompts.h
 bbport/gpu/shim/bbport_settings.h
 bbport/gpu/shim/common/logging/log.h
 bbport/gpu/shim/core/address_space.h
@@ -62,6 +79,8 @@ bbport/gpu/shim/core/user_manager.h
 bbport/gpu/shim/core/user_settings.h
 bbport/gpu/shim/imgui/invitation_prompt_layer.h
 bbport/gpu/shim/imgui/shadnet_notifications_layer.h
+bbport/gpu/third_party/fonts/LICENSE-NotoSansThai.txt
+bbport/gpu/third_party/fonts/NotoSansThai-Overlay.ttf
 emulator/src/core/bloodborne_altar.cpp
 emulator/src/core/bloodborne_altar.h
 emulator/src/core/bloodborne_autoplay.cpp

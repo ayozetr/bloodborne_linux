@@ -33,6 +33,7 @@
 #include "bbport_guest_hooks.h"
 #include "bbport_frame_rate.h"
 #include "bbport_settings.h"
+#include "bbport_yt_overlay.h"
 #include "imgui.h"
 #include "imgui_impl_vulkan.h"
 #include "imgui_internal.h" // RegisterUserTexture: the trophy icons
@@ -1144,8 +1145,10 @@ void Init(const Vulkan::Instance& instance, vk::Format format, u32 image_count) 
 
     ImFontConfig font_config;
     font_config.FontDataOwnedByAtlas = false;
-    io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(bb_font_ttf),
-                                   int(bb_font_ttf_end - bb_font_ttf), 18.0f, &font_config);
+    ImFont* const sans = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(bb_font_ttf),
+                                                        int(bb_font_ttf_end - bb_font_ttf), 18.0f, &font_config);
+    // Yharnam Together's co-op screens (only with the co-op on): their serif after the default.
+    BbYtOverlay::Init(sans);
     // Hunter's Atlas: the map's serif title font, made from the player's own menu asset by the
     // map generator (the port's font above stays the default).
     if (AtlasOn()) {
@@ -1186,7 +1189,10 @@ void Init(const Vulkan::Instance& instance, vk::Format format, u32 image_count) 
     info.Device = instance.GetDevice();
     info.QueueFamily = instance.GetGraphicsQueueFamilyIndex();
     info.Queue = instance.GetGraphicsQueue();
-    info.DescriptorPoolSize = 16;
+    // One set per texture: the font atlas, the trophy icons; with Yharnam Together's co-op, its
+    // screens' art, the game's menu art and key guide icons and the party's portraits (its own
+    // overlay keeps 256: past it, icons came out garbled).
+    info.DescriptorPoolSize = BbYtOverlay::Enabled() ? 256 : 16;
     info.MinImageCount = std::max(image_count, 2u);
     info.ImageCount = std::max(image_count, 2u);
     info.UseDynamicRendering = true;
@@ -1212,7 +1218,8 @@ void UpdateTextInput(SDL_Window* window) {
     bool want = false;
     {
         std::scoped_lock lock{imgui_mutex};
-        want = initialized && menu_open && ImGui::GetIO().WantTextInput;
+        want = initialized && ((menu_open && ImGui::GetIO().WantTextInput) ||
+                               BbYtOverlay::WantsTextInput(ImGui::GetIO().WantTextInput));
     }
     if (want != SDL_TextInputActive(window)) {
         if (want) {
@@ -1240,7 +1247,10 @@ bool HandleEvent(const SDL_Event& event) {
     }
     // The map takes the keyboard, the mouse and the pad's ImGui navigation as the menu does.
     const bool map_open = AtlasOn() && BbMap::IsOpen();
-    const bool is_open = menu_open || map_open;
+    // Yharnam Together's co-op screens with something to choose take the input as the menu does
+    // (the team screen has no Escape: its buttons decide).
+    const bool coop_open = BbYtOverlay::TakesEvents();
+    const bool is_open = menu_open || map_open || coop_open;
     switch (event.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
@@ -1254,7 +1264,7 @@ bool HandleEvent(const SDL_Event& event) {
             return true;
         }
         if (!is_open) {
-            return false;
+            return !prompt_active && BbYtOverlay::HandleKey(event.key);
         }
         io.AddKeyEvent(ImGuiMod_Ctrl, (event.key.mod & SDL_KMOD_CTRL) != 0);
         io.AddKeyEvent(ImGuiMod_Shift, (event.key.mod & SDL_KMOD_SHIFT) != 0);
@@ -1276,7 +1286,7 @@ bool HandleEvent(const SDL_Event& event) {
             r3_down = down;
         }
         if (l3_down && r3_down) {
-            if (down && is_open) {
+            if (down && (menu_open || map_open)) {
                 SetOpen(false);
                 return true;
             }
@@ -1378,7 +1388,8 @@ bool Visible() {
         open_requested = true;
     }
     const bool shader_progress = ShaderProgressShown();
-    return initialized && (menu_open || open_requested || prompt_active || banner_active ||
+    const bool coop = initialized && BbYtOverlay::Read(menu_open);
+    return initialized && (menu_open || open_requested || prompt_active || banner_active || coop ||
                            trophy_active || notice_busy || BbSettings::Get().show_fps || shader_progress ||
                            (AtlasOn() && (BbMap::IsOpen() || BbAtlasMenu::Visible())));
 }
@@ -1396,8 +1407,9 @@ uint32_t RoutePad(uint32_t buttons, uint8_t lx, uint8_t ly, uint8_t rx, uint8_t 
 
 bool MenuOpen() {
     // bbport (Linux fork): also while Hunter's Atlas's map or its quick-menu tile uses the pointer
-    // (main's ReleasesMouse): the window lets the mouse go and shows the system cursor.
-    return menu_open || (AtlasOn() && initialized && BbAtlasMenu::Interacting());
+    // (main's ReleasesMouse): the window lets the mouse go and shows the system cursor. And while
+    // a co-op screen is chosen on with the mouse (the team screen, the travel question).
+    return menu_open || (AtlasOn() && initialized && BbAtlasMenu::Interacting()) || BbYtOverlay::ShowsCursor();
 }
 
 bool TextPromptOpen() {
@@ -1407,7 +1419,7 @@ bool TextPromptOpen() {
 bool CapturesInput() {
     // The text dialog too: keys typed into it (Backspace is the touchpad) stay out of the game.
     // Hunter's Atlas: its open map and its controller shortcut while it is being held.
-    return menu_open || prompt_active || (AtlasOn() && BbMap::CapturesInput());
+    return menu_open || prompt_active || (AtlasOn() && BbMap::CapturesInput()) || BbYtOverlay::HoldsGame();
 }
 
 void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
@@ -1466,6 +1478,7 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
         base_scale = scale;
     }
 
+    BbYtOverlay::BeforeNewFrame(float(extent.width), float(extent.height));
     static bool cjk_font_tried = false;
     // Also when the menu opens in another language: its language list names Chinese in Chinese.
     if (!cjk_font_tried &&
@@ -1481,6 +1494,8 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
                     io.MouseClicked[0] ? "clicked" : "released", io.MousePos.x, io.MousePos.y,
                     io.DisplaySize.x, io.DisplaySize.y, unsigned(g.HoveredIdPreviousFrame), unsigned(g.ActiveId));
     }
+    // Yharnam Together's co-op: under this port's menu, which draws after it.
+    BbYtOverlay::Draw(io.DisplaySize.x, io.DisplaySize.y);
     if (menu_open) {
         Menu();
         if (AtlasOn() && BbMap::IsOpen()) {

@@ -1,0 +1,462 @@
+// SPDX-FileCopyrightText: Copyright 2026 bbport contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+// bbport: Yharnam Together's co-op screens (docs/YT-COOP.md), drawn by this port's overlay. The
+// screens themselves are Yharnam Together's code, taken out of its overlay unchanged
+// (yt/yt_overlay_parts.inc, tools/yt_ui.py); this file gives them what they found around them
+// there (the overlay's state, its fonts, the embedded art) and runs them each frame, as its
+// Render did. They call the co-op through bbcoop.h (bbport_coop_bridge.cpp).
+
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <cfloat>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <random>
+#include <span>
+#include <string>
+#include <string_view>
+#include <unordered_set>
+#include <vector>
+
+#include <SDL3/SDL.h>
+#include "imgui.h"
+#include "imgui_internal.h"
+
+#include "bbnetyt/vendor/bbport/gpu/bbcoop.h"
+#include "bbnetyt/vendor/bbport/gpu/bbcoop/lobby_rows.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_coop_art.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_game_art.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_key_guide.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_menu_focus.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_overlay_input.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_party_icons.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_party_layout.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_prompts.h"
+#include "bbgpu.h"
+#include "common/types.h"
+#include "bbport_settings.h"
+#include "bbport_yt_overlay.h"
+
+// The co-op screens' art and party death's icons (Yharnam Together's art/*.bin, vendored).
+asm(".section .rodata\n"
+    ".balign 16\n"
+    ".hidden bb_party_icons\n"
+    ".global bb_party_icons\n"
+    "bb_party_icons:\n"
+    ".incbin \"" BB_YT_PARTY_ICONS_PATH "\"\n"
+    ".hidden bb_party_icons_end\n"
+    ".global bb_party_icons_end\n"
+    "bb_party_icons_end:\n"
+    ".previous\n");
+extern "C" const unsigned char bb_party_icons[];
+extern "C" const unsigned char bb_party_icons_end[];
+asm(".section .rodata\n"
+    ".balign 16\n"
+    ".hidden bb_coop_art\n"
+    ".global bb_coop_art\n"
+    "bb_coop_art:\n"
+    ".incbin \"" BB_YT_COOP_ART_PATH "\"\n"
+    ".hidden bb_coop_art_end\n"
+    ".global bb_coop_art_end\n"
+    "bb_coop_art_end:\n"
+    ".previous\n");
+extern "C" const unsigned char bb_coop_art[];
+extern "C" const unsigned char bb_coop_art_end[];
+
+// The overlay's serif (the menus' text where the game's own font did not load) and Yharnam
+// Together's Thai font, its marks placed for a renderer without shaping (SIL OFL 1.1).
+asm(".section .rodata\n"
+    ".balign 16\n"
+    ".hidden bb_yt_serif_ttf\n"
+    ".global bb_yt_serif_ttf\n"
+    "bb_yt_serif_ttf:\n"
+    ".incbin \"" BB_YT_SERIF_FONT_PATH "\"\n"
+    ".hidden bb_yt_serif_ttf_end\n"
+    ".global bb_yt_serif_ttf_end\n"
+    "bb_yt_serif_ttf_end:\n"
+    ".previous\n");
+extern "C" const unsigned char bb_yt_serif_ttf[];
+extern "C" const unsigned char bb_yt_serif_ttf_end[];
+asm(".section .rodata\n"
+    ".balign 16\n"
+    ".hidden bb_yt_thai_ttf\n"
+    ".global bb_yt_thai_ttf\n"
+    "bb_yt_thai_ttf:\n"
+    ".incbin \"" BB_YT_THAI_FONT_PATH "\"\n"
+    ".hidden bb_yt_thai_ttf_end\n"
+    ".global bb_yt_thai_ttf_end\n"
+    "bb_yt_thai_ttf_end:\n"
+    ".previous\n");
+extern "C" const unsigned char bb_yt_thai_ttf[];
+extern "C" const unsigned char bb_yt_thai_ttf_end[];
+
+namespace BbYtOverlay {
+namespace {
+
+const unsigned char* const bb_serif_ttf = bb_yt_serif_ttf;
+const unsigned char* const bb_serif_ttf_end = bb_yt_serif_ttf_end;
+const unsigned char* const bb_thai_ttf = bb_yt_thai_ttf;
+const unsigned char* const bb_thai_ttf_end = bb_yt_thai_ttf_end;
+
+// What the screens read of Yharnam Together's settings (its bbport_settings.h), by the same
+// names: these shadow this port's own BbSettings inside this file. The menus' language follows
+// this port's menu (Sync); the co-op's own choices are Yharnam Together's defaults, kept in
+// bbport.ini under its keys (LoadCoopSettings).
+namespace BbSettings {
+enum class MenuLanguage {
+    English,
+    Russian,
+#define BB_MENU_LANG(name, ...) name,
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_menu_texts.inc"
+#undef BB_MENU_LANG
+};
+inline constexpr int MenuLanguageCount = int(MenuLanguage::Th) + 1;
+enum CompassPosition : int { CompassTop = 0, CompassBottom = 1, CompassReticle = 2, CompassPositionCount };
+enum Map3d { Map3dOff, Map3dPrerendered, Map3dLive, Map3dCount };
+
+struct Values {
+    std::atomic<MenuLanguage> menu_language{MenuLanguage::English};
+    std::atomic<bool> compass{true};
+    std::atomic<int> compass_position{CompassTop};
+    std::atomic<bool> bloodstains{true};
+    std::atomic<bool> team_pings{true};
+    std::atomic<int> map_3d{Map3dOff};
+    std::atomic<bool> map_fog{true};
+};
+Values& Get() {
+    static Values values;
+    return values;
+}
+
+const char* const language_codes[] = {
+    "en",
+    "ru",
+#define BB_MENU_LANG(name, code, ...) code,
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_menu_texts.inc"
+#undef BB_MENU_LANG
+};
+const char* LanguageCode(MenuLanguage language) {
+    return language_codes[std::size_t(language)];
+}
+
+constexpr int TableLanguages = MenuLanguageCount - 2;
+struct TableText {
+    const char* english;
+    const char* texts[TableLanguages];
+};
+constexpr TableText table_texts[] = {
+#define BB_MENU_TEXT(english, ...) {english, __VA_ARGS__},
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_menu_texts.inc"
+#undef BB_MENU_TEXT
+};
+
+/// Yharnam Together's translation of `english` (its menus' table), in the language this port's
+/// menu speaks; this port's own table first for the languages it has.
+const char* Translate(MenuLanguage language, const char* english, const char* russian) {
+    if (language == MenuLanguage::English) {
+        return english;
+    }
+    if (language == MenuLanguage::Russian) {
+        return russian;
+    }
+    static const std::unordered_map<std::string_view, const TableText*> by_english = [] {
+        std::unordered_map<std::string_view, const TableText*> map;
+        for (const TableText& text : table_texts) {
+            map.emplace(text.english, &text);
+        }
+        return map;
+    }();
+    const auto found = by_english.find(english);
+    const int column = int(language) - 2;
+    if (found == by_english.end() || column < 0 || column >= TableLanguages) {
+        return english;
+    }
+    const char* text = found->second->texts[column];
+    return text ? text : english;
+}
+const char* MenuText(const char* english, const char* russian) {
+    return Translate(Get().menu_language, english, russian);
+}
+
+/// This port's menu language, by its code, in Yharnam Together's list.
+void Sync() {
+    const auto own = ::BbSettings::Get().menu_language.load();
+    const char* code = ::BbSettings::MenuLanguageCodes[std::size_t(own)];
+    for (int l = 0; l < MenuLanguageCount; ++l) {
+        if (std::string_view(code) == language_codes[l]) {
+            Get().menu_language = MenuLanguage(l);
+            return;
+        }
+    }
+    Get().menu_language = MenuLanguage::English;
+}
+} // namespace BbSettings
+
+// Yharnam Together's game menu (bbport_game_menu.cpp) words the co-op server's sign-in problem;
+// the team screen shows them. The same words, here (its SignInNotice, in the menus' language).
+namespace BbGameMenu {
+struct SignInWords {
+    std::string what;
+    std::string check;
+};
+bool SignInNotice(SignInWords& words, bool /*game_language*/) {
+    char server[96] = {};
+    char reason[128] = {};
+    const int problem = bbcoop_sign_in_problem(server, sizeof(server), reason, sizeof(reason));
+    if (problem == BBCOOP_SIGN_IN_OK) {
+        return false;
+    }
+    const auto T = [](const char* english, const char* russian) { return BbSettings::MenuText(english, russian); };
+    const char* what = nullptr;
+    const char* check = nullptr;
+    switch (problem) {
+    case BBCOOP_SIGN_IN_REFUSED:
+        words.what = reason;
+        words.check = T("Update the game and the server to the same release, then start the game again.",
+                        "Обновите игру и сервер до одной версии и запустите игру снова.");
+        return true;
+    case BBCOOP_SIGN_IN_NO_ANSWER:
+        what = T("Can't reach the co-op server at %s", "Нет связи с кооп-сервером %s");
+        check = T("The server may not be started, a firewall may be blocking it, or the address is wrong. "
+                  "Fix it, then start the game again.",
+                  "Возможно, сервер не запущен, его блокирует брандмауэр или адрес неверен. "
+                  "Исправьте это и запустите игру снова.");
+        break;
+    case BBCOOP_SIGN_IN_WRONG_LOGIN:
+        what = T("The co-op server at %s did not accept your login or password",
+                 "Кооп-сервер %s не принял ваш логин или пароль");
+        check = T("Check them in the launcher's co-op settings, then start the game again.",
+                  "Проверьте их в настройках кооператива в лаунчере и запустите игру снова.");
+        if (reason[0]) {
+            words.what = reason;
+            words.check = check;
+            return true;
+        }
+        break;
+    default:
+        what = T("Could not sign in to the co-op server at %s", "Не удалось войти на кооп-сервер %s");
+        check = T("Start the game again. If it stays, update the game and the server to the same release.",
+                  "Запустите игру снова. Если не поможет, обновите игру и сервер до одной версии.");
+        break;
+    }
+    char line[256];
+    std::snprintf(line, sizeof(line), what, server);
+    words.what = line;
+    words.check = check;
+    return true;
+}
+} // namespace BbGameMenu
+
+// The map's charts (Yharnam Together's bbport_map_charts.cpp, read from the game's map files) are
+// not in this port yet: the travel question names the lamp by its place in the team's words.
+namespace BbMapCharts {
+std::string LampName(std::int32_t /*name_id*/) {
+    return {};
+}
+} // namespace BbMapCharts
+
+// Yharnam Together's controls (its runtime_pad.c) name the key bound to an input; this port's
+// controls are its own: the screens draw the game's key guide icon instead.
+void runtime_pad_binding_text(int /*input*/, int /*pad*/, char* out, size_t size) {
+    if (size) {
+        out[0] = 0;
+    }
+}
+
+
+// What Yharnam Together's overlay keeps for its screens (its bbport_overlay.cpp, BbOverlay's
+// own state): the menu scale, its fonts, and what else is open.
+bool initialized = false; // Init ran (the co-op is on)
+float base_scale = 1.0f;
+ImFont* sans_font = nullptr;
+ImFont* serif_font = nullptr;
+std::atomic<bool> menu_open{false};
+std::atomic<bool> quit_open{false};
+std::atomic<bool> loading_cover{false};
+
+#include "yt/yt_overlay_parts.inc"
+
+/// What is open over the game (Yharnam Together's OpenScreens), the map aside: not drawn here.
+BbOverlayInput::Screens OpenScreens() {
+    return {.menu = menu_open,
+            .quit = quit_open,
+            .prompt = false,
+            .team = Team::open,
+            .joining = Joining::open,
+            .map = false,
+            .travel = TeamTravel::Asking()};
+}
+
+/// The ping key (Yharnam Together's bbport.ini ping_key: T by default).
+const char* ping_key = "T";
+
+} // namespace
+
+bool Enabled() {
+    static const bool on = [] {
+        const char* coop = std::getenv("SHADPS4_BLOODBORNE_SEAMLESS_COOP");
+        return coop && coop[0] == '1';
+    }();
+    return on;
+}
+
+void Init(ImFont* sans) {
+    if (!Enabled() || initialized) {
+        return;
+    }
+    ImGuiIO& io = ImGui::GetIO();
+    sans_font = sans;
+    ImFontConfig serif_config;
+    serif_config.FontDataOwnedByAtlas = false;
+    serif_font = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(bb_serif_ttf),
+                                                int(bb_serif_ttf_end - bb_serif_ttf), 18.0f, &serif_config);
+    if (const char* key = std::getenv("BB_COOP_PING_KEY"); key && *key) {
+        ping_key = key;
+    }
+    initialized = true;
+    std::printf("Overlay: Yharnam Together's co-op screens ready\n");
+}
+
+bool Read(bool own_menu_open) {
+    if (!initialized) {
+        return false;
+    }
+    menu_open = own_menu_open;
+    BbSettings::Sync();
+    FreeCamera::flying = bbcoop_free_camera_on() != 0;
+    const bool party = Party::Read(); // every frame, whatever else is drawn
+    const bool pings = Pings::Read(); // before the compass, which shows them too
+    const bool compass = Compass::Read();
+    const bool skip_vote = SkipVote::Read();
+    const bool invasion = Invasion::Read();
+    const bool rot = Party::ReadRot();
+    const bool team_travel = TeamTravel::Read();
+    const bool was_team = Team::open;
+    Team::open = bbcoop_team_screen() != 0 && bbcoop_lobby_view(&Team::lobby) != 0;
+    Team::Board::Poll();
+    if (!Team::open) {
+        Team::friends.open = false; // the team screen opens on the team, not where it was left
+        Team::friends.online_typing = false;
+        Team::settings.open = false;
+    }
+    Joining::open = bbcoop_team_load_view(&Joining::load) != 0;
+    loading_cover = Joining::open;
+    if (Team::open && !was_team) {
+        Team::focus.fresh = true;
+    }
+    return party || pings || compass || skip_vote || invasion || rot || team_travel || Team::open ||
+           Joining::open || FreeCamera::flying;
+}
+
+void BeforeNewFrame(float width, float height) {
+    if (!initialized) {
+        return;
+    }
+    // Yharnam Together's menus' scale for this display (the game's 16:9 screen in it).
+    float scale = BbPartyLayout::Scale(height);
+    if (Team::open) {
+        scale = BbPartyLayout::TeamScreenScale(scale, width);
+    }
+    base_scale = scale;
+    // This port's menu moves with ImGui's own keyboard and pad navigation; Yharnam Together's
+    // screens move their focus themselves (BbMenuFocus) and its overlay has that navigation off:
+    // with it on, Enter took the team screen's search box and every key after typed into it.
+    constexpr ImGuiConfigFlags nav = ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    ImGuiIO& io = ImGui::GetIO();
+    if (TakesEvents() && !menu_open) {
+        io.ConfigFlags &= ~nav;
+    } else {
+        io.ConfigFlags |= nav;
+    }
+    if (Party::shown || Joining::open) {
+        Party::LoadGauge(); // before NewFrame, which hands new textures to the backend
+    }
+    if (Team::open || Joining::open || Party::shown || SkipVote::shown) {
+        MenuArt::Load(); // the same: the game's menu art and font
+    }
+    MenuArt::LoadLanguage(); // the same: Japanese, Korean or Chinese glyphs once they are needed
+    if (Compass::shown) {
+        Compass::RefreshPortraits();
+    }
+}
+
+void Draw(float width, float height) {
+    if (!initialized) {
+        return;
+    }
+    const BbPartyLayout::Rect game{0.0f, 0.0f, width, height};
+    const bool cover = menu_open || Team::open || Joining::open;
+    if (Party::shown && !menu_open) {
+        Party::game = {game.x, game.y, game.w, game.h};
+        Party::Draw();
+    } else if (Party::rot_shown && !cover) {
+        Party::game = {game.x, game.y, game.w, game.h};
+        Party::RotLine(ImGui::GetBackgroundDrawList());
+    }
+    if (Compass::shown && !cover) {
+        Compass::game = {game.x, game.y, game.w, game.h};
+        Compass::Draw();
+    }
+    if (Pings::shown && !cover) {
+        Pings::game = {game.x, game.y, game.w, game.h};
+        Pings::Draw();
+    }
+    if (FreeCamera::flying && !cover) {
+        FreeCamera::Draw(game.x, game.y, game.w, game.h);
+    }
+    if (SkipVote::shown && !cover) {
+        SkipVote::game = {game.x, game.y, game.w, game.h};
+        SkipVote::Draw();
+    }
+    if (Invasion::shown && !menu_open && !Joining::open) {
+        Invasion::game = {game.x, game.y, game.w, game.h};
+        Invasion::Draw();
+    }
+    if (Team::open && !menu_open) {
+        Team::Screen();
+    }
+    if (Joining::open && !menu_open) {
+        Joining::Screen();
+    }
+    if (TeamTravel::shown && !cover) {
+        TeamTravel::Draw(ImGui::GetIO().DisplaySize);
+    }
+}
+
+bool TakesEvents() {
+    return initialized && BbOverlayInput::TakesEvents(OpenScreens());
+}
+
+bool HoldsGame() {
+    return initialized && BbOverlayInput::HoldsGame(OpenScreens());
+}
+
+bool ShowsCursor() {
+    return initialized && BbOverlayInput::ShowsCursor(OpenScreens());
+}
+
+bool HandleKey(const SDL_KeyboardEvent& key) {
+    if (!initialized || !key.down || key.repeat || TakesEvents()) {
+        return false;
+    }
+    // Yharnam Together's ping key pings where the camera aims; the game may see it too.
+    if (BbSettings::Get().team_pings && key.key == SDL_GetKeyFromName(ping_key)) {
+        bbcoop_ping_aim();
+    }
+    return false;
+}
+
+bool WantsTextInput(bool box_focused) {
+    return initialized && BbOverlayInput::WantsTextInput(OpenScreens(), box_focused);
+}
+
+} // namespace BbYtOverlay
