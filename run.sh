@@ -336,6 +336,11 @@ if [[ ${BB_ONLINE:-0} == 1 && -f scripts/online.py ]]; then
         done
     fi
     [[ -n ${BB_SHADNET_WEBAPI:-} ]] || export BB_SHADNET_WEBAPI=http://${BB_SHADNET_SERVER%:*}:31315
+    # Yharnam Together's co-op (docs/YT-COOP.md): its server is the game's own server too (ss.info
+    # and the game's services on 20443, summons on its WebAPI), at the co-op server's address.
+    if [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 ]]; then
+        export BB_COMMUNITY_SERVER=${BB_COMMUNITY_SERVER:-http://${BB_SHADNET_SERVER%:*}}
+    fi
     # BBSC: its game server on this PC when the server's own does not answer (online.py
     # bbsc-local). It lives as long as the game: a watcher stops it when this process (exec'd into
     # the game below) is gone. Messages and bloodstains are then this PC's only.

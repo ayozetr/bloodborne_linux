@@ -111,6 +111,8 @@ BB_ENV(BB_SHADNET_SERVER_KEY, SETTING, "Yharnam Together's co-op: the server's p
 BB_ENV(BB_COOP_PING_KEY, SETTING, "Yharnam Together's co-op: the key that pings where the camera aims (SDL key name; T by default)")
 BB_ENV(BB_ICONS_SET, SETTING, "Yharnam Together's co-op screens: the button icons they draw (playstation, xbox, keyboard, switch)")
 BB_ENV(BB_PARTY_HUD, SETTING, "Yharnam Together's co-op: =0: the YOU ARE DOWN banner drawn by the overlay, not in the game's letters")
+BB_ENV(BB_RELEASE_VERSION, SETTING, "Yharnam Together's co-op: the release the game tells the co-op server; the vendored release (gpu/bbnetyt/vendor/VENDOR.txt) when unset")
+BB_ENV(BB_YT_SERVER_ADDRESS, SETTING, "tools/yt_server.sh: the address the players reach the co-op server at (default: this PC's first IPv4 address)")
 BB_ENV(BB_SHADNET_TOKEN, SETTING, "the shadNet account token (the launcher's)")
 BB_ENV(BB_SHADNET_WEBAPI, SETTING, "the shadNet web API server")
 BB_ENV(BB_SKIP_CPU_CHECK, SETTING, "=1: skip the check of the processor's instructions (AVX, BMI1, LZCNT...) before the game starts")

@@ -48,8 +48,13 @@ add_dependencies(bbnetyt bbnetyt_revision)
 target_include_directories(bbnetyt PRIVATE include "${CMAKE_CURRENT_BINARY_DIR}/include"
     "${YT_EMU}" "${YT}/server" "${YT}/bbport/gpu" "${YT_PROTO_OUT}" . .. ../shim
     ../third_party/imgui ../third_party/httplib)
+# The Yharnam Together release vendored (vendor/VENDOR.txt "tag: v1.5.0.5.4"): the version the
+# co-op tells a server when no launcher set BB_RELEASE_VERSION (bbnet_glue.cpp).
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/VENDOR.txt" YT_TAG_LINE REGEX "^tag: v")
+string(REGEX REPLACE "^tag: v" "" YT_RELEASE "${YT_TAG_LINE}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/VENDOR.txt")
 target_compile_definitions(bbnetyt PRIVATE BOOST_ASIO_STANDALONE NDEBUG
-    CPPHTTPLIB_OPENSSL_SUPPORT CPPHTTPLIB_ZLIB_SUPPORT
+    CPPHTTPLIB_OPENSSL_SUPPORT CPPHTTPLIB_ZLIB_SUPPORT BB_YT_RELEASE="${YT_RELEASE}"
     # As Yharnam Together's port build sets them (bbport/gpu/CMakeLists.txt there).
     BLOODBORNE_PARTY_DEATH_ALWAYS=1 BLOODBORNE_PARTY_HUD=1 BLOODBORNE_NATIVE_PORT=1)
 target_compile_options(bbnetyt PRIVATE -fvisibility=hidden -fvisibility-inlines-hidden

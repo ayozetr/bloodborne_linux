@@ -555,6 +555,10 @@ BBNET_EXPORT int bbnet_init(const BbNetHost* host) {
         return -1;
     }
     g_host = *host;
+    // A Yharnam Together server refuses a game of another release (server/coop/build_fingerprint.h:
+    // "version" and "protocol" refuse, the rest only warns). Its launcher says the release in
+    // BB_RELEASE_VERSION; without it the co-op would say "dev". This module is that release's co-op.
+    setenv("BB_RELEASE_VERSION", BB_YT_RELEASE, 0);
     Core::Emulator::SetGame(host->app0, host->serial, host->title, host->app_ver);
     const auto& ids = Common::ElfInfo::Instance().GetNpCommIds();
     std::string line = std::string("Co-op: ") + (host->serial ? host->serial : "?") +

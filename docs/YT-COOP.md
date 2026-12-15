@@ -148,14 +148,48 @@ others run. That is why the vendor copy must follow YT's releases.
    (a setting, a helper of its own) fails to compile in `bbport_yt_overlay.cpp`, and the stand-in
    goes there. Check the team screen in the game (below).
 
+## The server
+
+Yharnam Together's co-op needs its own server (shadNet, C++/Qt 6.8, `server/` in YT's repository);
+this port's online servers (The Hunter's Dream, BBSC's) do not speak its co-op. Its launcher ships
+the key of a public one (`seamlesshunt.com`), which did not exist in DNS on 2026-12-15, so for now
+a group hosts its own: `tools/yt_server.sh` builds YT's server with YT's own Dockerfile
+(`server/hosting/Dockerfile`) at the tag in `vendor/VENDOR.txt`, so it always matches the co-op
+built in here, and runs it.
+
+```sh
+tools/yt_server.sh build   # once per YT release: downloads Ubuntu, Qt and the sources (a few GB)
+tools/yt_server.sh start   # prints the players' BB_SHADNET_SERVER, BB_SHADNET_WEBAPI and server key
+tools/yt_server.sh stop
+```
+
+- Not a public server (`Hosted=false`): a game's account is made the first time it signs in,
+  as YT's own launcher hosts it.
+- The server is told the release (`BB_RELEASE_VERSION`), and the module says the same one by
+  default (`BB_YT_RELEASE` from `VENDOR.txt`, `bbnet_glue.cpp`): a YT server refuses a game of
+  another version or co-op protocol, and `dev` would be refused by any release.
+- Its address for the games' HTTP services is `BB_YT_SERVER_ADDRESS` (default: the PC's first
+  IPv4 address). Players need 31314/udp, 31315/tcp and 20443/tcp open to it.
+- Its data (accounts, worlds, `link_key.bin`, the key the players pin) is in the Docker volume
+  `bbport-yt-shadnet`; deleting the volume makes a new key, which every player must take again.
+- After a YT update: `tools/yt_server.sh build` again (a new tag, a new image).
+
 ## Running it (developers, for now)
 
 ```sh
 BB_GPU_LOG=info BB_ONLINE=1 BB_NET_MODULE=$PWD/out/gpu/libbbnetyt.so \
 SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 \
-BB_SHADNET_SERVER=<host>:31314 BB_SHADNET_WEBAPI=http://<host>:31315 BB_SHADNET_SERVER_KEY=<key> \
+BB_SHADNET_SERVER=<host>:31314 BB_SHADNET_SERVER_KEY=<key> \
+BB_SHADNET_NPID=<id> BB_SHADNET_PASSWORD=<secret> \
 bash run.sh
 ```
+
+- `<host>:31314` is the server's link (UDP); the WebAPI defaults to `http://<host>:31315`.
+- With `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, `run.sh` points the game's own server (`ss.info`,
+  its services, on 20443) at the same host (`BB_COMMUNITY_SERVER`, `scripts/online.py`): YT's
+  server answers it too.
+- The id and secret are the player's own on that server, made the first time it signs in (YT's
+  launcher makes `p` + 14 hex digits and 32 hex digits once per install).
 
 At its start the co-op copies the save folder to `user/save-backups/<date-time>/`.
 
@@ -173,6 +207,14 @@ team screen in the menus' language with YT's art ("Connecting to the co-op serve
 places, the buttons that need the server greyed out); its search box takes the mouse and typing,
 and Begin the hunt loads the character into its own world.
 
+Phase 3 (done): YT's own server for a host (`tools/yt_server.sh`, above), and the release the
+game tells it. Checked on this PC: the server built from the 1.5.0.5.4 tag (its image 255 MB) asks
+games for `version=1.5.0.5.4;protocol=9`; the game linked with its key, its account was made at the
+first sign-in, `ss.info` came from the server, and the team screen showed "No team: make one or
+accept an invitation" with its buttons on. Make a team gave a team code and its leader ready; the
+arrows moved the focus over the buttons; Begin the hunt took the team into the Hunter's Dream with
+the world following the server's log. Join by code opened this port's on-screen keyboard.
+
 Next:
 
 1. **The rest of YT's UI.** The map screen (`Map`), YT's co-op settings page (its `BbSettings`
@@ -182,12 +224,13 @@ Next:
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
 2. **The co-op event files.** YT's launcher plays from a folder of links with its co-op map event
    files over the game's (`coop-game/CUSA03173`).
-3. **Launcher and server.** A co-op page (the host's address, the server key, the worlds list and
-   YT's tunnel), and starting YT's co-op server (C++/Qt6, `server/` there) for the host.
+3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's
+   tunnel) that starts `tools/yt_server.sh`'s server for the host.
 4. **Checks against this port's own patches**: the L3 run-jump, the game menu's hooks, the frame
    rate hooks, the kit restore (`gpu/games/bloodborne_kit_restore.cpp`, which undoes BBSC's kit),
    and BBSC itself: YT and BBSC patch the same sites (the bells), so a game runs one or the other.
-5. **A real game** with a YT player on Windows or Linux.
+5. **A real game** with a second player (another PC, or a YT player on Windows or Linux) on such a
+   server: so far one game alone has been on it.
 
 ## Licensing
 
