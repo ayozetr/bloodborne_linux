@@ -35,7 +35,10 @@ SKIP = ("bbport/gpu/third_party/",)
 # Copied whole, beside the closure: the server's message definitions, compiled by protoc.
 EXTRA = ("server/src/shadnet.proto", "server/coop/coop.proto", "LICENSE",
          # The co-op's map event files, made from the player's own game (scripts/yt_coop_events.py).
-         "tools/re/party_boss_events.py")
+         "tools/re/party_boss_events.py",
+         # The party HUD: the game's HUD movie with the party list, its icons and the faces' slots
+         # (scripts/mods.py --party-hud).
+         "bbport/scripts/hud_patch.py", "bbport/scripts/party_hud_icons.bin")
 # The co-op's UI, which this port's GPU library draws (gpu/shim/bbport_yt_overlay.cpp): Yharnam
 # Together's overlay (the reference the port's copy follows: tools/yt_ui.py compares it with a new
 # release's), its self-contained helpers (compiled as they are), its menus' translations, its art
@@ -54,6 +57,8 @@ UI = ("bbport/gpu/shim/bbport_overlay.cpp", "bbport/gpu/shim/bbport_overlay.h",
       "bbport/gpu/shim/bbport_map_collision.cpp",
       "bbport/gpu/shim/bbport_map_charts.cpp", "bbport/gpu/shim/bbport_map_charts.h",
       "bbport/gpu/shim/bbport_save_editor.h", "bbport/gpu/shim/bbport_save_editor_items.cpp",
+      # The party list's faces in the texture cache (its placeholders, the pictures' mips).
+      "bbport/gpu/shim/bbport_portraits.cpp", "bbport/gpu/shim/bbport_portraits.h",
       "bbport/gpu/art/coop_art.bin", "bbport/gpu/art/party_icons.bin",
       "bbport/gpu/third_party/fonts/NotoSansThai-Overlay.ttf",
       "bbport/gpu/third_party/fonts/LICENSE-NotoSansThai.txt")

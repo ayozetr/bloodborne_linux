@@ -12,6 +12,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include <xxhash.h>
 
@@ -21,6 +22,9 @@
 #include "render/runtime.h"
 #include "render/scheduler.h"
 #include "vulkan/instance.h"
+#include "bbport_settings.h"
+#include "bbnetyt/vendor/bbport/gpu/bbcoop.h"
+#include "bbnetyt/vendor/bbport/gpu/shim/bbport_portraits.h"
 
 namespace VideoCore {
 
@@ -370,6 +374,9 @@ void TextureCache::RefreshImage(Image& image, bool partial_ok) {
         }
         image.hash = hash;
     }
+    if (RefreshPortraitSlot(image)) {
+        return;
+    }
 
     const u32 layers = info.resources.layers;
     const u32 levels = info.resources.levels;
@@ -435,6 +442,81 @@ void TextureCache::RefreshImage(Image& image, bool partial_ok) {
     if ((first != 0) != was_partial) {
         ++registry_generation; // bindings find the view of the levels there now
     }
+}
+
+/// The screen's height in pixels (the HUD is drawn at the output's size).
+static int PortraitOutputHeight() {
+    return BbSettings::CurrentOutput().height;
+}
+
+void TextureCache::CheckPortraitSlot(Image& image) {
+    if (image.portrait_slot >= 0 &&
+        (bbcoop_portrait_version(image.portrait_slot) != image.portrait_version ||
+         PortraitOutputHeight() != image.portrait_output)) {
+        image.flags |= ImageFlagBits::CpuDirty;
+    }
+}
+
+bool TextureCache::RefreshPortraitSlot(Image& image) {
+    // Yharnam Together's texture cache (its RefreshPortraitSlot).
+    const ImageInfo& info = image.info;
+    const auto format = info.pixel_format;
+    const bool rgba = format == vk::Format::eR8G8B8A8Unorm || format == vk::Format::eR8G8B8A8Srgb;
+    const bool bgra = format == vk::Format::eB8G8R8A8Unorm || format == vk::Format::eB8G8R8A8Srgb;
+    // The HUD's placeholders are BbPortraits::Side square; an older HUD's (a mod layer's) 64. Not
+    // with levels left out (texture_quality): the placeholder's size is the guest's.
+    const int side = int(info.size.width);
+    if (!CoopPortraits() || (side != BbPortraits::Side && side != 64) || info.size.height != u32(side) ||
+        info.resources.layers != 1 || (!rgba && !bgra) || info.guest_address == 0 || info.skip_levels != 0 ||
+        info.mips_layout[0].size < BbPortraits::MipOffset(1, side)) {
+        image.portrait_slot = -1;
+        return false;
+    }
+    // One colour all over: the tiling does not matter.
+    const std::span<const u8> level0{std::bit_cast<const u8*>(info.guest_address) + info.mips_layout[0].offset,
+                                     BbPortraits::MipOffset(1, side)};
+    const int slot = BbPortraits::PlaceholderSlot(level0, side);
+    image.portrait_slot = slot;
+    if (slot < 0) {
+        return false;
+    }
+    std::vector<u8> picture(size_t(BbPortraits::PictureSide) * BbPortraits::PictureSide * 4);
+    u32 version = 0;
+    const bool shown = bbcoop_portrait_slot(slot, picture.data(), picture.size(), &version) != 0;
+    image.portrait_version = version;
+    // The picture as big as the screen shows it, so that the texture's one level never shimmers.
+    image.portrait_output = PortraitOutputHeight();
+    const auto fitted = shown ? BbPortraits::FitToScreen(picture, BbPortraits::PictureSide, side,
+                                                         BbPortraits::ShownPixels(image.portrait_output))
+                              : std::vector<u8>{};
+    const int levels = int(info.resources.levels);
+    const auto chain = BbPortraits::MipChain(fitted, bgra, levels, side);
+    const auto staging = runtime.GetStagingPool().Request(chain.size(), MemoryType::HostUncached, 16);
+    std::memcpy(staging.mapped, chain.data(), chain.size());
+    staging.Flush();
+    boost::container::small_vector<vk::BufferImageCopy, 14> copies;
+    for (int m = 0; m < levels; ++m) {
+        const u32 mip_side = std::max(u32(side) >> m, 1u);
+        copies.push_back({
+            .bufferOffset = staging.offset + BbPortraits::MipOffset(m, side),
+            .bufferRowLength = 0,
+            .bufferImageHeight = 0,
+            .imageSubresource{.aspectMask = vk::ImageAspectFlagBits::eColor,
+                              .mipLevel = u32(m),
+                              .baseArrayLayer = 0,
+                              .layerCount = 1},
+            .imageOffset = {0, 0, 0},
+            .imageExtent = {mip_side, mip_side, 1},
+        });
+    }
+    scheduler.EndRendering();
+    runtime.UploadImage(&image, staging.buffer, copies);
+    image.flags &= ~ImageFlagBits::Dirty;
+    image.resident_level = 0;
+    std::printf("Party portraits: slot %d texture %#llx (%d px, %d levels) shows %s (version %u)\n", slot,
+                static_cast<unsigned long long>(info.guest_address), side, levels,
+                shown ? "the member's picture" : "nothing", version);
+    return true;
 }
 
 } // namespace VideoCore

@@ -242,6 +242,30 @@ def build_overlay(game, out, mods):
         raise
 
 
+YT_SCRIPTS = Path(__file__).resolve().parent.parent / 'gpu' / 'bbnetyt' / 'vendor' / 'bbport' / 'scripts'
+
+
+def with_party_hud(game, layers, out):
+    """The layers with Yharnam Together's party HUD over them; as they were when it cannot be made
+    (a note says why: nothing here stops the game from starting)."""
+    try:
+        sys.path.insert(0, str(YT_SCRIPTS))
+        import hud_patch
+    except ImportError as error:
+        print(f'Mods: the party HUD is off for this run ({error})', file=sys.stderr)
+        return layers
+    finally:
+        if sys.path and sys.path[0] == str(YT_SCRIPTS):
+            sys.path.pop(0)
+    try:
+        layers, notes = hud_patch.with_party_hud(game, layers, out)
+    except (OSError, ValueError) as error:  # its hud_source reads the layers before its own checks
+        layers, notes = layers, [f'The party HUD is off for this run ({error})']
+    for line in notes:
+        print(f'Mods: {line}', file=sys.stderr)
+    return layers
+
+
 def backup_saves(saves, state, mods):
     """Issue #212: the game drops a mod's items from a save loaded without that mod (their ids are
     unknown), and the next autosave keeps them dropped. When the set of mods differs from the last
@@ -273,6 +297,9 @@ def main():
     # os.pathsep-separated: settings of their own, so laid first, under the player's mods, and kept
     # with mods switched off.
     parser.add_argument('--ui-mods', default='')
+    # Yharnam Together's co-op (docs/YT-COOP.md): its party HUD over every layer, made from the HUD
+    # they would show (its scripts/hud_patch.py, vendored).
+    parser.add_argument('--party-hud', choices=('0', '1'), default='0')
     parser.add_argument('--saves', type=Path, help='the save folder, copied when the set of mods changes')
     parser.add_argument('--state', type=Path, help='where the last launch\'s set of mods is kept')
     args = parser.parse_args()
@@ -292,6 +319,8 @@ def main():
         # The player's mods only: the port's own layers add no items to a save.
         ui_count = len([p for p in args.ui_mods.split(os.pathsep) if p])
         backup_saves(args.saves, args.state, [name for name, _ in layers[ui_count:]])
+    if args.party_hud == '1':
+        layers = with_party_hud(args.game, layers, args.out)
     print(build_overlay(args.game, args.out, layers))
 
 

@@ -257,7 +257,7 @@ set(BB_YT_ART ${CMAKE_CURRENT_SOURCE_DIR}/bbnetyt/vendor/bbport/gpu/art)
 set(BB_YT_FONTS ${CMAKE_CURRENT_SOURCE_DIR}/bbnetyt/vendor/bbport/gpu/third_party/fonts)
 target_sources(bbgpu PRIVATE ${BB_YT_SHIM}/bbport_game_art.cpp ${BB_YT_SHIM}/bbport_coop_art.cpp
     ${BB_YT_SHIM}/bbport_party_icons.cpp ${BB_YT_SHIM}/bbport_prompts.cpp
-    ${BB_YT_SHIM}/bbport_save_editor_items.cpp
+    ${BB_YT_SHIM}/bbport_save_editor_items.cpp ${BB_YT_SHIM}/bbport_portraits.cpp
     # The co-op map's area pictures and names, renamed beside the Hunter's Atlas (tools/yt_ui.py).
     shim/yt/yt_map_art.cpp shim/yt/yt_map_collision.cpp shim/yt/yt_map_charts.cpp)
 set_source_files_properties(shim/bbport_yt_overlay.cpp PROPERTIES

@@ -112,9 +112,12 @@ if [[ -n $gestures_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$gestures_layer; 
 coop_events=$("$PYTHON" scripts/yt_coop_events.py "$game" --out "$out/yt-events" \
     --on "${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0}") || coop_events=
 if [[ -n $coop_events ]]; then ui_mods=${ui_mods:+$ui_mods:}$coop_events; fi
+# Its party HUD (the party list in the game's own letters, the downed banner, the members' faces)
+# over every layer, unless BB_PARTY_HUD=0 (the overlay draws them then). scripts/mods.py.
+party_hud=0; [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 && ${BB_PARTY_HUD:-1} != 0 ]] && party_hud=1
 game=$("$PYTHON" scripts/mods.py "$game" --out "$out" \
     --mods-dir "${BB_MODS_DIR:-$data/mods}" --config "${BB_MODS_CONFIG:-$data/mods.json}" \
-    --enabled "${BB_MODS_ENABLED:-1}" --ui-mods "$ui_mods" \
+    --enabled "${BB_MODS_ENABLED:-1}" --ui-mods "$ui_mods" --party-hud "$party_hud" \
     --saves "${BB_USER_DIR:-$data/user}/savedata" --state "$data/mods.last")
 # A private merged view lasts for this launch, including restarts. Cleanup only our own view.
 if [[ $game != "$(realpath "$original_game")" ]]; then

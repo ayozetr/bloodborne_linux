@@ -250,7 +250,9 @@ pkgs.stdenv.mkDerivation {
     if [ -f out/gpu/libbbnetyt.so ]; then
       install -Dm755 out/gpu/libbbnetyt.so $d/bin/gpu/libbbnetyt.so
       ${pkgs.binutils-unwrapped}/bin/strip --strip-debug $d/bin/gpu/libbbnetyt.so 2>/dev/null || true
-      install -Dm644 gpu/bbnetyt/vendor/tools/re/party_boss_events.py $d/gpu/bbnetyt/vendor/tools/re/party_boss_events.py
+      for file in tools/re/party_boss_events.py bbport/scripts/hud_patch.py bbport/scripts/party_hud_icons.bin; do
+        install -Dm644 gpu/bbnetyt/vendor/$file $d/gpu/bbnetyt/vendor/$file
+      done
       install -Dm644 gpu/bbnetyt/vendor/LICENSE $d/gpu/bbnetyt/vendor/LICENSE
       install -Dm644 gpu/bbnetyt/vendor/VENDOR.txt $d/gpu/bbnetyt/vendor/VENDOR.txt
     fi

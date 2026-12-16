@@ -221,8 +221,10 @@ if [[ -n $netyt ]]; then
     [[ -n $module ]] || { echo 'libbbnetyt.so is missing from the AppDir' >&2; exit 1; }
     mkdir -p "$d/net"
     ln -sf "$(realpath --relative-to="$d/net" "$module")" "$d/net/libbbnetyt.so"
-    # Its event patcher (scripts/yt_coop_events.py finds it where it is in the tree), its licence.
-    for file in tools/re/party_boss_events.py LICENSE VENDOR.txt; do
+    # Its event patcher and party HUD patcher (scripts/yt_coop_events.py and scripts/mods.py find
+    # them where they are in the tree), its licence.
+    for file in tools/re/party_boss_events.py bbport/scripts/hud_patch.py bbport/scripts/party_hud_icons.bin \
+            LICENSE VENDOR.txt; do
         install -Dm644 "$root/gpu/bbnetyt/vendor/$file" "$d/gpu/bbnetyt/vendor/$file"
     done
 fi

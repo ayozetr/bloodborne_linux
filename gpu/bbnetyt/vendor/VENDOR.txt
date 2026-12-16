@@ -60,6 +60,8 @@ bbport/gpu/shim/bbport_overlay_input.h
 bbport/gpu/shim/bbport_party_icons.cpp
 bbport/gpu/shim/bbport_party_icons.h
 bbport/gpu/shim/bbport_party_layout.h
+bbport/gpu/shim/bbport_portraits.cpp
+bbport/gpu/shim/bbport_portraits.h
 bbport/gpu/shim/bbport_prompt_sets.h
 bbport/gpu/shim/bbport_prompts.cpp
 bbport/gpu/shim/bbport_prompts.h
@@ -88,6 +90,8 @@ bbport/gpu/shim/imgui/invitation_prompt_layer.h
 bbport/gpu/shim/imgui/shadnet_notifications_layer.h
 bbport/gpu/third_party/fonts/LICENSE-NotoSansThai.txt
 bbport/gpu/third_party/fonts/NotoSansThai-Overlay.ttf
+bbport/scripts/hud_patch.py
+bbport/scripts/party_hud_icons.bin
 emulator/src/core/bloodborne_altar.cpp
 emulator/src/core/bloodborne_altar.h
 emulator/src/core/bloodborne_autoplay.cpp

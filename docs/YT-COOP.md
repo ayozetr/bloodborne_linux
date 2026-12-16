@@ -117,8 +117,19 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
     kept on the first entry into the world.
   - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, read once by the
     texture cache too).
-  - Not yet: the party list's faces (YT's `RefreshPortraitSlot`: placeholder textures of YT's HUD
-    patch, `scripts/hud_patch.py` there, replaced by the members' pictures), the controls' key names (YT's controls are not this port's: the screens show the game's key guide
+  - The party HUD: YT's `scripts/hud_patch.py` (vendored with its icons) patches the HUD movie
+    the layers would show (`menu/fe.gfx`, the game's or a HUD mod's) with the party list in the
+    game's own tags, its icons, the members' face slots, the party prompt and the YOU ARE DOWN
+    banner, and lays it over every layer (`scripts/mods.py --party-hud`, from `run.sh` with the
+    co-op on; `BB_PARTY_HUD=0` leaves the HUD as it is and the overlay draws the list). A HUD it
+    cannot patch leaves the game as it was, with a note. Checked: the module finds the list (4
+    tags, icons, portraits), the prompt and the banner in it, and the HUD looks as before.
+  - The faces: the face slots are textures of one placeholder colour each; this port's texture
+    cache knows them by it and uploads the member's picture in their place, round, at the size the
+    screen shows (`TextureCache::RefreshPortraitSlot`, YT's, with its `bbport_portraits.cpp`
+    compiled as it is), and again when the picture or the screen's size changes. Not with
+    `texture_quality` leaving levels out. Not seen yet: it needs a second player.
+  - Not yet: the controls' key names (YT's controls are not this port's: the screens show the game's key guide
     icons), the HUD's shift to the frame's edges.
 
 ### What this port adds for it
@@ -274,12 +285,11 @@ the world following the server's log. Join by code opened this port's on-screen 
 
 Next:
 
-1. **The rest of YT's UI.** The map's live 3D view, YT's HUD patch and the party list's faces in
-   the texture cache, its pad hooks (`bbcoop_party_death_pad`) and its HUD
+1. **The rest of YT's UI.** The map's live 3D view, its pad hooks (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
-2. **Packaging, to check on the next CI build.** `libbbnetyt.so` and the event patcher (with YT's
-   licence and VENDOR.txt) go into the AppImage (`packaging/appimage-sharun.sh`, the release's;
+2. **Packaging, to check on the next CI build.** `libbbnetyt.so`, the event and party HUD
+   patchers (with YT's licence and VENDOR.txt) go into the AppImage (`packaging/appimage-sharun.sh`, the release's;
    `appimage.sh` and `default.nix`, the Nix one) and the Linux folder (`online/`), when the build
    made the module. Not built nor run here yet.
 3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's

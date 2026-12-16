@@ -555,6 +555,7 @@ ImageView& TextureCache::FindTexture(ImageId image_id, const ImageDesc& desc, Vi
                         u32(image.usage.storage));
         }
     }
+    CheckPortraitSlot(image);
     if (refresh) {
         UpdateImage(image_id, whole_chain);
     }

@@ -308,6 +308,12 @@ private:
     void NotePortraitTexture(Image& image);
     /// The co-op is on (SHADPS4_BLOODBORNE_SEAMLESS_COOP=1), read once.
     static bool CoopPortraits();
+    /// The party HUD's face slots (its hud_patch.py's placeholders, one colour each): the
+    /// member's picture uploaded in their place, round, at the size the screen shows it; true
+    /// when the image is one (nothing else to upload).
+    bool RefreshPortraitSlot(Image& image);
+    /// A face slot whose picture (or the screen's size) changed: marked to upload again.
+    void CheckPortraitSlot(Image& image);
 
     // Registry and page watching (texture_cache_track.cpp).
     void RegisterImage(ImageId image_id);

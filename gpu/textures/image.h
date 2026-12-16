@@ -140,6 +140,12 @@ struct Image {
     bool scene_proxy = false; ///< SceneTargets holds a reduced-size proxy of it
     u8 prompt_icon = 0;       ///< one of the game's key guide icons (BbPrompts::IconOf + 1)
     u8 prompt_atlas = 0;      ///< one of the HUD's icon atlases (BbPrompts::AtlasOf + 1)
+    /// Yharnam Together's co-op: the party HUD's face slot whose placeholder this is (its
+    /// bbport_portraits.h), -1 when none; the member's picture's version and the screen height
+    /// it was fitted to.
+    s32 portrait_slot = -1;
+    u32 portrait_version = 0;
+    s32 portrait_output = 0;
     u32 prompt_upload = 0;    ///< the upload that gave it its bytes (ButtonPrompts::Atlas)
     /// Its memory may hold one of the key guide icons (32x32, one level, block-compressed): the
     /// bytes are checked at each bind until they are one (a copy the GPU made is never uploaded).
