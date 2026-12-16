@@ -262,7 +262,15 @@ ImGuiKey KeyFromSdl(SDL_Keycode key) {
     case SDLK_RSHIFT: return ImGuiKey_RightShift;
     case SDLK_LALT: return ImGuiKey_LeftAlt;
     case SDLK_RALT: return ImGuiKey_RightAlt;
-    default: return ImGuiKey_None;
+    case SDLK_MINUS: return ImGuiKey_Minus;
+    case SDLK_EQUALS: return ImGuiKey_Equal;
+    default:
+        // Letters too: Yharnam Together's map reads them (M shuts it, WASD moves it, Q and E change
+        // the area, R and F zoom...).
+        if (key >= SDLK_A && key <= SDLK_Z) {
+            return ImGuiKey(ImGuiKey_A + int(key - SDLK_A));
+        }
+        return ImGuiKey_None;
     }
 }
 
@@ -1240,6 +1248,10 @@ bool HandleEvent(const SDL_Event& event) {
         return false;
     }
     ImGuiIO& io = ImGui::GetIO();
+    // M in the world opens Yharnam Together's co-op map before the Hunter's Atlas sees it.
+    if (event.type == SDL_EVENT_KEY_DOWN && !menu_open && !prompt_active && BbYtOverlay::TakesMapKey(event.key)) {
+        return true;
+    }
     if (AtlasOn()) {
         BbAtlasMenu::Suppress(menu_open || prompt_active);
         if (!prompt_active && BbAtlasMenu::HandleMouse(event)) {
@@ -1259,8 +1271,10 @@ bool HandleEvent(const SDL_Event& event) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
         const bool down = event.type == SDL_EVENT_KEY_DOWN;
+        // Yharnam Together's map shuts on Escape itself (as on Circle).
+        const bool coop_escape = !menu_open && BbYtOverlay::MapOpen();
         if (down && !event.key.repeat &&
-            (event.key.key == SDLK_INSERT || (is_open && event.key.key == SDLK_ESCAPE))) {
+            (event.key.key == SDLK_INSERT || (is_open && !coop_escape && event.key.key == SDLK_ESCAPE))) {
             if (map_open) {
                 BbMap::Close();
             }

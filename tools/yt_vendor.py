@@ -46,6 +46,12 @@ UI = ("bbport/gpu/shim/bbport_overlay.cpp", "bbport/gpu/shim/bbport_overlay.h",
       "bbport/gpu/shim/bbport_prompt_sets.h", "bbport/gpu/shim/bbport_key_guide.h",
       "bbport/gpu/shim/bbport_menu_focus.h", "bbport/gpu/shim/bbport_overlay_input.h",
       "bbport/gpu/shim/bbport_party_layout.h", "bbport/gpu/shim/bbport_menu_texts.inc",
+      # The map screen: its area pictures and names from the game's files (tools/yt_ui.py makes
+      # this port's copies of the first two, renamed beside the Hunter's Atlas's own BbMapArt).
+      "bbport/gpu/shim/bbport_map_art.cpp", "bbport/gpu/shim/bbport_map_art.h",
+      "bbport/gpu/shim/bbport_map_collision.cpp",
+      "bbport/gpu/shim/bbport_map_charts.cpp", "bbport/gpu/shim/bbport_map_charts.h",
+      "bbport/gpu/shim/bbport_save_editor.h", "bbport/gpu/shim/bbport_save_editor_items.cpp",
       "bbport/gpu/art/coop_art.bin", "bbport/gpu/art/party_icons.bin",
       "bbport/gpu/third_party/fonts/NotoSansThai-Overlay.ttf",
       "bbport/gpu/third_party/fonts/LICENSE-NotoSansThai.txt")

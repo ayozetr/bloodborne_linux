@@ -46,6 +46,11 @@ bbport/gpu/shim/bbport_game_art.cpp
 bbport/gpu/shim/bbport_game_art.h
 bbport/gpu/shim/bbport_key_guide.h
 bbport/gpu/shim/bbport_latency_frames.h
+bbport/gpu/shim/bbport_map_art.cpp
+bbport/gpu/shim/bbport_map_art.h
+bbport/gpu/shim/bbport_map_charts.cpp
+bbport/gpu/shim/bbport_map_charts.h
+bbport/gpu/shim/bbport_map_collision.cpp
 bbport/gpu/shim/bbport_menu_focus.h
 bbport/gpu/shim/bbport_menu_texts.inc
 bbport/gpu/shim/bbport_output_sizes.h
@@ -58,6 +63,8 @@ bbport/gpu/shim/bbport_party_layout.h
 bbport/gpu/shim/bbport_prompt_sets.h
 bbport/gpu/shim/bbport_prompts.cpp
 bbport/gpu/shim/bbport_prompts.h
+bbport/gpu/shim/bbport_save_editor.h
+bbport/gpu/shim/bbport_save_editor_items.cpp
 bbport/gpu/shim/bbport_settings.h
 bbport/gpu/shim/common/logging/log.h
 bbport/gpu/shim/core/address_space.h

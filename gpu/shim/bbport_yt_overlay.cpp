@@ -45,6 +45,7 @@
 #include "common/types.h"
 #include "bbport_settings.h"
 #include "bbport_yt_overlay.h"
+#include "yt/yt_map_charts.h"
 
 // The co-op screens' art and party death's icons (Yharnam Together's art/*.bin, vendored).
 asm(".section .rodata\n"
@@ -195,6 +196,8 @@ void Sync() {
     Get().compass_position = std::clamp(mine.coop_compass_position.load(), 0, CompassPositionCount - 1);
     Get().bloodstains = mine.coop_bloodstains.load();
     Get().team_pings = mine.coop_team_pings.load();
+    Get().map_fog = mine.coop_map_fog.load();
+    Get().map_3d = std::clamp(mine.coop_map_3d.load(), int(Map3dOff), int(Map3dPrerendered));
     const auto own = mine.menu_language.load();
     const char* code = ::BbSettings::MenuLanguageCodes[std::size_t(own)];
     for (int l = 0; l < MenuLanguageCount; ++l) {
@@ -262,13 +265,25 @@ bool SignInNotice(SignInWords& words, bool /*game_language*/) {
 }
 } // namespace BbGameMenu
 
-// The map's charts (Yharnam Together's bbport_map_charts.cpp, read from the game's map files) are
-// not in this port yet: the travel question names the lamp by its place in the team's words.
-namespace BbMapCharts {
-std::string LampName(std::int32_t /*name_id*/) {
+// The map's live 3D view (Yharnam Together's bbport_map_3d.cpp: the areas' models drawn with its
+// own Vulkan pass) is not in this port: the map shows its pictures from above, or the prerendered
+// 3D ones, and the live view's setting is not offered.
+namespace BbMap3d {
+struct Camera {
+    float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    float cx = 0, cy = 0, cz = 0;
+    float yaw = 0, pitch = 0, zoom = 1;
+};
+void Upload(std::uint32_t, const std::shared_ptr<const BbYtMapArt::AreaMesh>&,
+            const std::shared_ptr<const BbYtMapArt::Chart>&, float, float) {}
+bool Has(std::uint32_t) {
+    return false;
+}
+void Clear() {}
+ImTextureRef Request(const Camera&, ImVec2&) {
     return {};
 }
-} // namespace BbMapCharts
+} // namespace BbMap3d
 
 // Yharnam Together's controls (its runtime_pad.c) name the key bound to an input; this port's
 // controls are its own: the screens draw the game's key guide icon instead.
@@ -291,14 +306,14 @@ std::atomic<bool> loading_cover{false};
 
 #include "yt/yt_overlay_parts.inc"
 
-/// What is open over the game (Yharnam Together's OpenScreens), the map aside: not drawn here.
+/// What is open over the game (Yharnam Together's OpenScreens).
 BbOverlayInput::Screens OpenScreens() {
     return {.menu = menu_open,
             .quit = quit_open,
             .prompt = false,
             .team = Team::open,
             .joining = Joining::open,
-            .map = false,
+            .map = Map::open,
             .travel = TeamTravel::Asking()};
 }
 
@@ -389,11 +404,26 @@ bool Read(bool own_menu_open) {
     }
     Joining::open = bbcoop_team_load_view(&Joining::load) != 0;
     loading_cover = Joining::open;
+    // The map screen (the co-op's: M in the world, or the game's own map button), as Yharnam
+    // Together's overlay reads it; shut, which map is asked every two seconds so its picture is
+    // drawn ahead.
+    Map::was_open = Map::open;
+    Map::open = bbcoop_map_screen() != 0;
+    if (Map::open || Map::was_open || ++Map::shut_reads % 120 == 0) {
+        bbcoop_map_view(&Map::view, Map::open ? 1 : 0);
+        if (!Map::open && Map::view.in_world && Map::view.map != 0) {
+            BbMapCharts::Get(Map::view.map);
+        }
+    }
+    if (Map::open && !Map::was_open) {
+        Map::state.fresh = true;
+        Map::rebuild = true;
+    }
     if (Team::open && !was_team) {
         Team::focus.fresh = true;
     }
     return party || pings || compass || skip_vote || invasion || rot || team_travel || Team::open ||
-           Joining::open || FreeCamera::flying;
+           Joining::open || Map::open || FreeCamera::flying;
 }
 
 void BeforeNewFrame(float width, float height) {
@@ -419,10 +449,11 @@ void BeforeNewFrame(float width, float height) {
     if (Party::shown || Joining::open) {
         Party::LoadGauge(); // before NewFrame, which hands new textures to the backend
     }
-    if (Team::open || Joining::open || Party::shown || SkipVote::shown) {
+    if (Team::open || Joining::open || Map::open || Party::shown || SkipVote::shown) {
         MenuArt::Load(); // the same: the game's menu art and font
     }
     MenuArt::LoadLanguage(); // the same: Japanese, Korean or Chinese glyphs once they are needed
+    Map::Refresh(); // the same: the area's picture, the members' portraits
     if (Compass::shown) {
         Compass::RefreshPortraits();
     }
@@ -433,7 +464,7 @@ void Draw(float width, float height) {
         return;
     }
     const BbPartyLayout::Rect game{0.0f, 0.0f, width, height};
-    const bool cover = menu_open || Team::open || Joining::open;
+    const bool cover = menu_open || Team::open || Joining::open || Map::open;
     if (Party::shown && !menu_open) {
         Party::game = {game.x, game.y, game.w, game.h};
         Party::Draw();
@@ -456,7 +487,7 @@ void Draw(float width, float height) {
         SkipVote::game = {game.x, game.y, game.w, game.h};
         SkipVote::Draw();
     }
-    if (Invasion::shown && !menu_open && !Joining::open) {
+    if (Invasion::shown && !menu_open && !Joining::open && !Map::open) {
         Invasion::game = {game.x, game.y, game.w, game.h};
         Invasion::Draw();
     }
@@ -465,6 +496,9 @@ void Draw(float width, float height) {
     }
     if (Joining::open && !menu_open) {
         Joining::Screen();
+    }
+    if (Map::open && !menu_open && !Team::open && !Joining::open) {
+        Map::Screen();
     }
     if (TeamTravel::shown && !cover) {
         TeamTravel::Draw(ImGui::GetIO().DisplaySize);
@@ -492,12 +526,31 @@ bool HandleKey(const SDL_KeyboardEvent& key) {
         bbcoop_ping_aim();
         return false;
     }
+    // M opens the co-op's map in the world (the screen shuts itself on M), before the Hunter's
+    // Atlas sees it (BbYtOverlay::TakesMapKey).
+    if (key.key == SDLK_M && Map::view.in_world) {
+        bbcoop_map_menu(2);
+        return true;
+    }
     // F7 takes the camera from the hunter and back, when its setting allows it.
     if (key.key == SDLK_F7 && ::BbSettings::Get().coop_free_camera) {
         bbcoop_free_camera_toggle();
         return true;
     }
     return false;
+}
+
+bool TakesMapKey(const SDL_KeyboardEvent& key) {
+    return initialized && key.down && !key.repeat && key.key == SDLK_M && Map::view.in_world && !TakesEvents() &&
+           HandleKey(key);
+}
+
+bool MapOpen() {
+    return initialized && Map::open;
+}
+
+const char* MenuLanguageCode() {
+    return BbSettings::LanguageCode(BbSettings::Get().menu_language.load());
 }
 
 bool Settings() {
@@ -546,6 +599,19 @@ bool Settings() {
     }
     ImGui::EndDisabled();
     Explain(T("The keyboard key that pings where you aim.", "Клавиша, ставящая метку туда, куда вы смотрите."));
+    const char* map_3d_names[] = {T("Off", "Выкл."), T("Prerendered", "Заранее нарисованная")};
+    int map_3d = std::clamp(s.coop_map_3d.load(), 0, 1);
+    if (ImGui::Combo(T("3D map", "3D-карта"), &map_3d, map_3d_names, IM_ARRAYSIZE(map_3d_names))) {
+        s.coop_map_3d = map_3d;
+        changed = true;
+    }
+    Explain(T("{L3} on the map shows the place from the game's own models, from an angle. Prerendered: "
+              "each area is drawn once, the first time, in the background.",
+              "{L3} на карте показывает местность из моделей самой игры под углом. Заранее "
+              "нарисованная: каждая область рисуется один раз, при первом показе, в фоне."));
+    changed |= Toggle(T("Map fog of war", "Туман на карте"), s.coop_map_fog,
+                      T("The map hides what your hunter has not walked near yet. Off shows the whole map.",
+                        "Карта скрывает то, рядом с чем ваш охотник ещё не проходил. Выкл. показывает всю карту."));
     changed |= Toggle(T("Free camera hotkey", "Клавиша свободной камеры"), s.coop_free_camera,
                       T("F7, or {Square} while holding {L3}, takes the camera away from your hunter: the left stick or "
                         "WASD flies it, the right stick or the mouse turns it, {R1} and {L1} go up and down, {R2} "

@@ -74,7 +74,8 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
     `bbport_menu_texts.inc`, in every language this port's menu has); the co-op's own choices
     come from this port's settings.
   - The co-op's settings: bbport.ini under YT's own keys and defaults (`compass`,
-    `compass_position`, `bloodstains`, `team_pings`, `ping_key`, `free_camera`), in a Co-op
+    `compass_position`, `bloodstains`, `team_pings`, `ping_key`, `free_camera`, `map_fog`,
+    `map_3d` with off and prerendered only), in a Co-op
     section of this port's menu shown only with the co-op on (`BbYtOverlay::Settings`), worded
     with YT's texts and their translations. F7 takes the free camera when it is allowed; the ping
     key pings where the camera aims. `BB_COOP_PING_KEY` overrides the key.
@@ -89,10 +90,26 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
     co-op screen has them (YT's screens move their focus themselves; with it on, Enter took the
     team screen's search box). The ImGui backend keeps 256 texture sets with the co-op on (16
     without), as YT's overlay does.
+  - The map screen (YT's `Map`): M in the world, or the game's own map button, opens it; M,
+    Escape or Circle shut it. Its area pictures and the lamps' and areas' names come from the
+    game's files (YT's `bbport_map_art.cpp`, `bbport_map_collision.cpp`, `bbport_map_charts.cpp`),
+    drawn by a worker thread and kept in `user/map/` (about 100 MB once every area is drawn).
+    - `tools/yt_ui.py` copies those three into `gpu/shim/yt/yt_map_*` with their namespace
+      `BbMapArt` renamed `BbYtMapArt` (the Hunter's Atlas has its own `BbMapArt`), the
+      menus' language from this port, and the game's files found whatever the case of their
+      folders (this dump has `map/mapstudio`, YT asks for `map/MapStudio`). The names they need
+      come from YT's `bbport_save_editor_items.cpp` (the game's text), compiled as it is.
+    - M goes to the co-op's map before the Hunter's Atlas (`BbYtOverlay::TakesMapKey`): with the
+      co-op on, the Atlas needs its other key (F9 or F10, its own setting).
+    - This port's overlay hands the letters, `-` and `=` to ImGui too (`KeyFromSdl`): the map
+      reads them (WASD moves it, Q and E change the area, C centres on the player, F the floors,
+      V the 3D view, Z and X turn it, `=` and `-` zoom).
+    - With the fog on (the default) the map shows only what the character has walked near; a
+      character just arrived sees its lamps on black.
+    - Not in this port: the live 3D view (YT's `bbport_map_3d.cpp`, its own Vulkan pass): the
+      setting offers off and prerendered, and `BbMap3d` is a stub that has nothing to draw.
   - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`).
-  - Not yet: the map screen (YT's `Map`: its charts, art and 3D view from the game's map files;
-    the travel question names no lamp meanwhile; `map_fog` and `map_3d` come with it), the
-    controls' key names (YT's controls are not this port's: the screens show the game's key guide
+  - Not yet: the controls' key names (YT's controls are not this port's: the screens show the game's key guide
     icons), the HUD's shift to the frame's edges.
 
 ### What this port adds for it
@@ -222,7 +239,7 @@ the world following the server's log. Join by code opened this port's on-screen 
 
 Next:
 
-1. **The rest of YT's UI.** The map screen (`Map`), YT's renderer hooks
+1. **The rest of YT's UI.** The map's live 3D view, YT's renderer hooks
    (party portraits in the texture cache), its pad hooks (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).

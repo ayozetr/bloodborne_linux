@@ -192,13 +192,18 @@ struct Values {
     std::atomic<bool> trophy_sound{true};
     /// Yharnam Together's co-op (docs/YT-COOP.md), under its own bbport.ini keys and defaults: the
     /// teammate compass and where it is (CoopCompassPosition), the party's bloodstains on it, team
-    /// pings and their key (an index into CoopPingKeyNames, kept by name), the free camera's hotkey.
+    /// pings and their key (an index into CoopPingKeyNames, kept by name), the free camera's hotkey, the
+    /// map's fog and 3D view.
     std::atomic<bool> coop_compass{true};
     std::atomic<int> coop_compass_position{0};
     std::atomic<bool> coop_bloodstains{true};
     std::atomic<bool> coop_team_pings{true};
     std::atomic<int> coop_ping_key{0};
     std::atomic<bool> coop_free_camera{false};
+    /// The co-op map: its fog of war, and its 3D view (0 off, 1 prerendered pictures; Yharnam
+    /// Together's 2, drawn live, is not in this port).
+    std::atomic<bool> coop_map_fog{true};
+    std::atomic<int> coop_map_3d{0};
     /// The settings menu's position (fraction of the screen), -1 until it is moved.
     std::atomic<float> menu_x{-1.0f}, menu_y{-1.0f};
     // FSR 4 checks (menu): the provider's auto exposure, the jitter sign it is given.

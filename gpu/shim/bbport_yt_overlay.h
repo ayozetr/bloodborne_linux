@@ -36,6 +36,13 @@ bool ShowsCursor();
 bool HandleKey(const SDL_KeyboardEvent& key);
 /// A team screen with a text box focused wants the system's text input.
 bool WantsTextInput(bool box_focused);
+/// M in the world opens the co-op's map (Yharnam Together's): asked before the Hunter's Atlas,
+/// whose key M is too; true when it took the key.
+bool TakesMapKey(const SDL_KeyboardEvent& key);
+/// Yharnam Together's map screen is open (it shuts on Escape, M or Circle itself).
+bool MapOpen();
+/// The menus' language as Yharnam Together's code names it (the map's lamp and area names).
+const char* MenuLanguageCode();
 /// This port's settings menu: the co-op's section (only with the co-op on); true when a setting
 /// changed (saved with the menu's).
 bool Settings();

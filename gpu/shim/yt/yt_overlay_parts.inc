@@ -937,7 +937,7 @@ float WrappedText(ImDrawList* draw, ImVec2 at, float width, ImU32 color, const c
 // (ImGui's navigation did not reach these rows), set by the mouse, scrolled into view.
 } // namespace Ui (cut here: tools/yt_ui.py)
 
-// ---- the co-op screens: its lines 3002-7031 ----
+// ---- the co-op screens, the map, the team's travel question: its lines 3002-8469 ----
 // The team screen (phase 5, docs/SERVER_COOP_PLAN.md "The team lobby"): up while the title holds a
 // save's load for the team (bbcoop_team_screen). Five hunters' places, the players online to
 // invite, the invitations, and the buttons: create or leave a team, begin the hunt, its world.
@@ -4968,8 +4968,1321 @@ void Draw() {
 
 } // namespace Invasion
 
+/// Kaniel 2026-10-17: the map screen (an Elden Ring style map). The area's picture
+/// (BbMapCharts, drawn from the game's map files) on the menus' wall, framed in the game's card
+/// art: this player as an arrow turned with the camera, the party members on this map at their
+/// spots (their portraits ringed in the compass's light gray, not gold), the lamps lit as small
+/// lamps; beside it the area's lit lamps and where each member is. L1 / R1 go through the areas
+/// with a lit lamp, Cross on a lamp asks to travel there (BBCOOP_MAP_* says when it can't).
+/// Opened by M, the Insert menu's row or the System menu's "Map"; Circle, Escape or M closes it.
+namespace Map {
+using namespace Ui;
 
-// ---- the team's travel question: its lines 8347-8469 ----
+bbcoop_map view{};
+bool open = false;
+bool was_open = false;
+int shut_reads = 0; // frames while shut: the view is read every 120th
+
+struct State {
+    uint32_t shown = 0;      // the area on screen
+    float cx = 0, cz = 0;    // the world spot in the middle of the picture
+    float zoom = 0;          // screen pixels a metre (0: fit the area on first sight)
+    int focus = 0;           // the focused lamp row
+    int32_t asking = 0;      // the lamp a travel question is open for
+    bool ask_yes = true;
+    std::string notice;      // why a trip did not start
+    double notice_until = 0;
+    bool fresh = true;       // just opened: the player's area, centred on the player
+    bool placed = false;     // the first reading since it opened came (or a moment passed)
+    double opened = 0;
+    // Kaniel 2026-10-18 (as Elden Ring's): the cursor over the picture, moved by the left stick (or
+    // the mouse); the lit lamp under it, if any (its warp point).
+    ImVec2 cursor{-1.0f, -1.0f};
+    int32_t hover = 0;
+    // Kaniel 2026-10-18 ("sometimes roofs, sometimes floors"): 0 by itself (floors while a roof
+    // is over the player), 1 roofs, 2 floors (R3 or F switches).
+    int floors = 0;
+    // Kaniel 2026-10-19 ("3d map ... as an optional feature"): the picture as a landscape seen
+    // from an angle (L3 or V): turned `yaw` radians from north, tilted `pitch` from the ground
+    // (pi/2 straight down), round the height `cy` of the middle.
+    bool three_d = false;
+    float yaw = 0.0f, pitch = 0.87f, cy = NAN;
+    // Kaniel 2026-10-19 ("can we prerender it?", "we need just one side"): the side the 3D view
+    // is seen from (BbYtMapArt::ViewOf): from the south, looking north.
+    int side = 1;
+};
+State state;
+bool three_d_kept = false; // the 3D view stays on the next time the map opens
+bool sides_ready = false;  // the 3D view's pictures of its side are there (else the flat map shows)
+bool live_ready = false;   // the live 3D view has the shown area on the GPU
+/// The map is shown angled: the 3D view is on and its pictures (or meshes) are there.
+bool Angled() {
+    return state.three_d && (sides_ready || live_ready);
+}
+bool Live() {
+    return BbSettings::Get().map_3d == BbSettings::Map3dLive;
+}
+
+/// An area's picture as a texture.
+struct ChartTexture {
+    uint32_t map = 0;
+    std::shared_ptr<const BbYtMapArt::Chart> chart;
+    ImTextureData* texture = nullptr;
+};
+/// Kaniel 2026-10-17 ("one big map"), 2026-10-19 ("every map should be just one picture"): the
+/// pictures of every area the screen goes through, drawn so far, on one atlas (AtlasOffset).
+std::map<uint32_t, ChartTexture> charts;
+/// Kaniel 2026-10-19 ("can we prerender it?"): the 3D view's pictures of those areas from the
+/// side it is seen from (and the side it turns from), by `map | side`.
+std::map<uint32_t, ChartTexture> sides;
+std::vector<ImTextureData*> dying;
+
+/// The shown area's picture once it is there; the areas drawn with it (WorldAreas, below).
+const ChartTexture* Shown();
+std::vector<uint32_t> WorldAreas();
+
+/// The areas of one world share the game's coordinates (their MSBs place them where they stand in
+/// it), so the map draws them together: the waking world (Hemwick, Old Yharnam, the Cathedral Ward
+/// blocks, Cainhurst, the Forbidden Woods, Yahar'gul, Byrgenwerth), the Nightmare of Mensis, the
+/// Nightmare Frontier with the Hunter's Nightmare; the Dream and anything else alone.
+int WorldOf(uint32_t map) {
+    switch (map >> 24) {
+    case 0x16:
+    case 0x17:
+    case 0x18:
+    case 0x19:
+    case 0x1b:
+    case 0x1c:
+    case 0x20:
+        return 1;
+    case 0x1a:
+        return 2;
+    case 0x21:
+    case 0x22:
+    case 0x23:
+    case 0x24:
+        return 3;
+    default:
+        return 100 + int(map >> 16);
+    }
+}
+
+/// Kaniel 2026-10-19 ("every map should be just one picture"): where each world lies on the one
+/// picture, in metres added to its own coordinates. The worlds share no coordinates with each
+/// other (each is a dream of its own), so they are laid side by side with 150 m between them:
+/// the waking world (x -575 to 495, z -492 to 782) in the middle, the Nightmare Frontier and the
+/// Hunter's Nightmare (x -770 to 221, z -997 to 47) east of it, the Nightmare of Mensis (x -215
+/// to 223, z -122 to 176) north of those, the Hunter's Dream and the Abandoned Old Workshop west.
+struct Place {
+    float dx = 0.0f, dz = 0.0f;
+};
+Place AtlasOffset(uint32_t map) {
+    switch (WorldOf(map)) {
+    case 1:
+        return {};
+    case 3:
+        return {1414.0f, 620.0f};
+    case 2:
+        return {859.0f, 939.0f};
+    default:
+        break;
+    }
+    switch (map >> 16) {
+    case 0x1500: // the Hunter's Dream
+        return {-793.0f, 145.0f};
+    case 0x1501: // the Abandoned Old Workshop
+        return {-891.0f, -165.0f};
+    default: // anything else (a chalice's): south-west of the waking world
+        return {-900.0f, -800.0f};
+    }
+}
+
+Compass::PortraitTexture portraits[BBCOOP_MAP_MEMBERS];
+
+ImU32 Gray(float alpha = 1.0f) {
+    return Party::Rgba(0.85f, 0.85f, 0.82f, alpha);
+}
+ImU32 LampLight(float alpha = 1.0f) {
+    return Party::Rgba(1.0f, 0.80f, 0.48f, alpha);
+}
+
+/// Kaniel 2026-10-18 (fog of war, as Elden Ring's): only what this character has walked near (40 m
+/// round its walked cells), round its lit lamps and where it stands shows. Kaniel 2026-10-18 ("only
+/// dark fog, not even hidden area of map"): the rest is see-through, so only the screen's dark
+/// backing shows there, not even the area's outline. An area whose main bosses are down shows
+/// whole. The picture's pixels into `out`.
+bool rebuild = false; // the map opened: the pictures are made again with the fog as it is now
+/// The height the pictures show the floors at (BbYtMapArt::FloorView: the player's feet), NaN while
+/// they show the roofs.
+float drawn_floors = NAN;
+void Fogged(const BbYtMapArt::Chart& chart, uint32_t map, std::uint8_t* out) {
+    std::memcpy(out, chart.rgba.data(), chart.rgba.size());
+    if (!std::isnan(drawn_floors)) {
+        BbYtMapArt::FloorView(chart, drawn_floors, out);
+    }
+    if (!BbSettings::Get().map_fog) {
+        return; // Kaniel 2026-10-19: the fog turned off in the settings, the whole map shows
+    }
+    for (int i = 0; i < view.cleared_count; ++i) {
+        if (view.cleared[i] == (map & 0xFFFF0000u)) {
+            return;
+        }
+    }
+    // The reveal on a coarse grid (2 m), softened, then sampled for each pixel.
+    constexpr float Grid = 2.0f, Reveal = 40.0f;
+    const float w_m = float(chart.width) / chart.ppm, h_m = float(chart.height) / chart.ppm;
+    const int gw = int(w_m / Grid) + 2, gh = int(h_m / Grid) + 2;
+    std::vector<float> seen(std::size_t(gw) * std::size_t(gh), 0.0f);
+    const auto disc = [&](float x, float z, float radius) {
+        const float gx = (x - chart.x0) / Grid, gz = (chart.z1 - z) / Grid, r = radius / Grid;
+        for (int y = std::max(0, int(gz - r - 1)); y <= std::min(gh - 1, int(gz + r + 1)); ++y) {
+            for (int xx = std::max(0, int(gx - r - 1)); xx <= std::min(gw - 1, int(gx + r + 1)); ++xx) {
+                const float d = std::sqrt((float(xx) - gx) * (float(xx) - gx) + (float(y) - gz) * (float(y) - gz));
+                const float v = std::clamp((r - d) / (r * 0.35f), 0.0f, 1.0f); // soft rim
+                float& cell = seen[std::size_t(y) * std::size_t(gw) + std::size_t(xx)];
+                cell = std::max(cell, v);
+            }
+        }
+    };
+    static std::vector<int16_t> cells(2 * 65536);
+    const int count = bbcoop_map_explored(map, cells.data(), 65536);
+    for (int i = 0; i < count; ++i) {
+        disc((float(cells[size_t(i) * 2]) + 0.5f) * BBCOOP_MAP_CELL, (float(cells[size_t(i) * 2 + 1]) + 0.5f) * BBCOOP_MAP_CELL,
+             Reveal);
+    }
+    for (int i = 0; i < view.lamp_count; ++i) {
+        if (view.lamps[i].lit && view.lamps[i].map == (map & 0xFFFF0000u)) {
+            disc(view.lamps[i].x, view.lamps[i].z, 60.0f);
+        }
+    }
+    if (view.has_me && view.map == map) {
+        disc(view.x, view.z, Reveal);
+    }
+    for (int y = 0; y < chart.height; ++y) {
+        const float gz = (float(y) / chart.ppm) / Grid;
+        for (int x = 0; x < chart.width; ++x) {
+            const float gx = (float(x) / chart.ppm) / Grid;
+            const int ix = std::min(gw - 2, int(gx)), iz = std::min(gh - 2, int(gz));
+            const float fx = gx - float(ix), fz = gz - float(iz);
+            const auto at = [&](int a, int b) { return seen[std::size_t(b) * std::size_t(gw) + std::size_t(a)]; };
+            const float v = (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) +
+                            (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz;
+            std::uint8_t* px = out + (std::size_t(y) * std::size_t(chart.width) + std::size_t(x)) * 4;
+            px[3] = std::uint8_t(float(px[3]) * v);
+        }
+    }
+}
+
+/// Textures for the frame ahead: the shown area's picture once it is drawn, the members'
+/// portraits. Before NewFrame, which hands new textures to the backend. (While the screen is shut,
+/// Visible asks for the picture of the player's own area, so it is ready when it opens.)
+void Refresh() {
+    for (auto it = dying.begin(); it != dying.end();) {
+        if ((*it)->Status == ImTextureStatus_Destroyed) {
+            ImGui::UnregisterUserTexture(*it);
+            IM_DELETE(*it);
+            it = dying.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    if (!open) {
+        return;
+    }
+    // Kaniel 2026-10-18 ("sometimes roofs, sometimes floors"): floors where the player stands
+    // under a roof (indoors, under a bridge), roofs in the open; R3 or F picks the other.
+    float floors = NAN;
+    if (view.has_me) {
+        bool want = state.floors == 2;
+        if (state.floors == 0) {
+            const auto mine = BbMapCharts::Get(view.map);
+            want = mine && BbYtMapArt::UnderRoof(*mine, view.x, view.y, view.z);
+        }
+        floors = want ? view.y : NAN;
+    }
+    const bool same_floors = std::isnan(floors) ? std::isnan(drawn_floors)
+                                                : !std::isnan(drawn_floors) && std::abs(floors - drawn_floors) < 1.0f;
+    static bool drawn_fog = true; // the fog setting the pictures were made with
+    if (drawn_fog != BbSettings::Get().map_fog) {
+        drawn_fog = BbSettings::Get().map_fog;
+        rebuild = true;
+    }
+    if ((rebuild || !same_floors) && view.lamp_count > 0) { // once the first reading since opening is in
+        if (!same_floors) {
+            drawn_floors = floors;
+            if (std::isnan(floors)) {
+                std::printf("Map: shows the roofs\n");
+            } else {
+                std::printf("Map: shows the floors at %.1f m\n", floors);
+            }
+        }
+        rebuild = false;
+        for (auto& [map, c] : charts) {
+            if (c.texture != nullptr) {
+                c.texture->WantDestroyNextFrame = true;
+                dying.push_back(c.texture);
+            }
+        }
+        charts.clear();
+    }
+    for (int i = 0; i < view.member_count; ++i) {
+        Compass::RefreshPortrait(portraits[i], view.members[i].board);
+    }
+    // Every area the screen goes through, as they are drawn (the shown area's asked for first).
+    const auto world = WorldAreas();
+    for (auto it = charts.begin(); it != charts.end();) {
+        if (std::find(world.begin(), world.end(), it->first) == world.end()) {
+            if (it->second.texture != nullptr) {
+                it->second.texture->WantDestroyNextFrame = true;
+                dying.push_back(it->second.texture);
+            }
+            it = charts.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    std::vector<uint32_t> order{state.shown};
+    for (const uint32_t map : world) {
+        if (map != state.shown) {
+            order.push_back(map);
+        }
+    }
+    for (const uint32_t map : order) {
+        if (map == 0 || charts.contains(map)) {
+            continue;
+        }
+        auto chart = BbMapCharts::Get(map);
+        if (!chart) {
+            continue;
+        }
+        ChartTexture& slot = charts[map];
+        slot = {map, chart, IM_NEW(ImTextureData)()};
+        slot.texture->Create(ImTextureFormat_RGBA32, chart->width, chart->height);
+        Fogged(*chart, map, static_cast<std::uint8_t*>(slot.texture->GetPixels()));
+        ImGui::RegisterUserTexture(slot.texture);
+    }
+    // The 3D view's pictures: of the areas drawn above, from its side and the one it turns from;
+    // the others go.
+    for (auto it = sides.begin(); it != sides.end();) {
+        const int side = int(it->first & 7u);
+        const bool wanted = state.three_d && charts.contains(it->first & ~7u) && side == state.side;
+        if (!wanted) {
+            if (it->second.texture != nullptr) {
+                it->second.texture->WantDestroyNextFrame = true;
+                dying.push_back(it->second.texture);
+            }
+            it = sides.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    if (!BbSettings::Get().map_3d) {
+        state.three_d = false;
+    }
+    const bool live = BbSettings::Get().map_3d == BbSettings::Map3dLive;
+    // Kaniel 2026-10-19 ("an opt in option to view rendered in real time"): the live view's meshes
+    // of the areas on screen, made ahead and put on the GPU as they are ready; gone when it is off.
+    if (live) {
+        for (const uint32_t map : order) {
+            if (map != 0 && charts.contains(map) && !BbMap3d::Has(map)) {
+                if (const auto mesh = BbMapCharts::GetMesh(map)) {
+                    const Place p = AtlasOffset(map);
+                    BbMap3d::Upload(map, mesh, charts[map].chart, p.dx, p.dz);
+                }
+            }
+        }
+    } else {
+        BbMap3d::Clear();
+    }
+    // Kaniel 2026-10-19 ("now it shows this state with boxes"): with the 3D map on, the areas on
+    // screen are drawn for it ahead, while the flat map is up.
+    if (BbSettings::Get().map_3d == BbSettings::Map3dPrerendered) {
+        for (const uint32_t map : order) {
+            if (map != 0 && charts.contains(map)) {
+                BbMapCharts::Get(map | uint32_t(state.side));
+            }
+        }
+    }
+    if (state.three_d && !live) {
+        for (const uint32_t map : order) {
+            {
+                const uint32_t key = map | uint32_t(state.side);
+                if (map == 0 || !charts.contains(map) || sides.contains(key)) {
+                    continue;
+                }
+                auto chart = BbMapCharts::Get(key);
+                if (!chart) {
+                    continue;
+                }
+                ChartTexture& slot = sides[key];
+                slot = {map, chart, IM_NEW(ImTextureData)()};
+                slot.texture->Create(ImTextureFormat_RGBA32, chart->width, chart->height);
+                std::memcpy(slot.texture->GetPixels(), chart->rgba.data(), chart->rgba.size());
+                ImGui::RegisterUserTexture(slot.texture);
+            }
+        }
+    }
+    sides_ready = false;
+    for (const auto& [key, side_chart] : sides) {
+        sides_ready = sides_ready || (int(key & 7u) == state.side && side_chart.texture != nullptr);
+    }
+    // The live view is ready once the area shown is on the GPU.
+    live_ready = live && BbMap3d::Has(state.shown);
+}
+
+const ChartTexture* Shown() {
+    const auto found = charts.find(state.shown);
+    return found != charts.end() && found->second.texture != nullptr ? &found->second : nullptr;
+}
+
+std::string AreaName(uint32_t map) {
+    std::string name = BbMapCharts::AreaName(bbcoop_map_area_name_id(map));
+    if (name.empty()) {
+        char fallback[24];
+        std::snprintf(fallback, sizeof(fallback), "m%02u_%02u", (map >> 24) & 0xFF, (map >> 16) & 0xFF);
+        name = fallback;
+    }
+    return name;
+}
+
+/// The areas the screen goes through: each with a lit lamp, and the player's own. Kaniel 2026-10-19
+/// ("I lifted fog of war. why don't I see the whole map? only yaharnam"): with the fog off, every
+/// area with a lamp, lit or not.
+std::vector<uint32_t> Areas() {
+    std::vector<uint32_t> areas;
+    const auto add = [&](uint32_t map) {
+        if (map != 0 && std::find(areas.begin(), areas.end(), map) == areas.end()) {
+            areas.push_back(map);
+        }
+    };
+    add(view.map);
+    const bool fog = BbSettings::Get().map_fog;
+    for (int i = 0; i < view.lamp_count; ++i) {
+        if (view.lamps[i].lit || !fog) {
+            add(view.lamps[i].map);
+        }
+    }
+    std::sort(areas.begin(), areas.end());
+    return areas;
+}
+
+/// The areas drawn with the shown one: all of Areas(), each world where AtlasOffset puts it.
+std::vector<uint32_t> WorldAreas() {
+    std::vector<uint32_t> world = Areas();
+    if (std::find(world.begin(), world.end(), state.shown) == world.end() && state.shown != 0) {
+        world.push_back(state.shown);
+    }
+    // Kaniel 2026-10-24: the areas the team's pings are on.
+    for (int i = 0; i < Pings::view.count; ++i) {
+        const uint32_t map = Pings::view.pings[i].map;
+        if (map != 0 && std::find(world.begin(), world.end(), map) == world.end()) {
+            world.push_back(map);
+        }
+    }
+    return world;
+}
+
+/// The shown area's lit lamps, in their order.
+std::vector<const bbcoop_map_lamp*> LitLamps() {
+    std::vector<const bbcoop_map_lamp*> lamps;
+    for (int i = 0; i < view.lamp_count; ++i) {
+        if (view.lamps[i].lit && view.lamps[i].map == state.shown) {
+            lamps.push_back(&view.lamps[i]);
+        }
+    }
+    return lamps;
+}
+
+const char* BlockText(int block) {
+    switch (block) {
+    case BBCOOP_MAP_NOT_LIT:
+        return T("That lamp is not lit", "Эта лампа не зажжена");
+    case BBCOOP_MAP_NOT_IN_WORLD:
+        return T("Not now", "Не сейчас");
+    case BBCOOP_MAP_DOWN:
+        return T("Not while you are down", "Нельзя, пока вы повержены");
+    case BBCOOP_MAP_BOSS:
+        return T("Not during a boss fight", "Нельзя во время битвы с боссом");
+    case BBCOOP_MAP_TRAVELLING:
+        return T("Already travelling", "Уже в пути");
+    default:
+        return "";
+    }
+}
+
+/// The view's transform: atlas (x, z) to the screen inside `box`; in the 3D view the spot turned
+/// by the yaw and seen from the pitch, its height `y` (metres; NaN: the middle's) lifting it.
+struct Frame {
+    ImVec2 p0, p1;
+    ImVec2 Mid() const { return ImVec2((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f); }
+    ImVec2 Screen(float x, float z, float y = NAN) const {
+        const ImVec2 m = Mid();
+        if (!Angled()) {
+            return ImVec2(m.x + (x - state.cx) * state.zoom, m.y - (z - state.cz) * state.zoom);
+        }
+        const float dx = x - state.cx, dz = z - state.cz;
+        const float c = std::cos(state.yaw), s = std::sin(state.yaw);
+        const float u = dx * c - dz * s, v = dx * s + dz * c; // right, ahead
+        const float up = std::isnan(y) ? 0.0f : y - (std::isnan(state.cy) ? 0.0f : state.cy);
+        return ImVec2(m.x + u * state.zoom,
+                      m.y - (v * std::sin(state.pitch) + up * std::cos(state.pitch)) * state.zoom);
+    }
+    /// An area's own spot, where its world lies on the atlas.
+    ImVec2 At(uint32_t map, float x, float z, float y = NAN) const {
+        const Place p = AtlasOffset(map);
+        return Screen(x + p.dx, z + p.dz, y);
+    }
+    /// A move of the picture by (sx, sy) screen pixels, in atlas metres.
+    std::array<float, 2> Metres(float sx, float sy) const {
+        if (!Angled()) {
+            return {sx / state.zoom, -sy / state.zoom};
+        }
+        const float u = sx / state.zoom, v = -sy / state.zoom / std::max(0.2f, std::sin(state.pitch));
+        const float c = std::cos(state.yaw), s = std::sin(state.yaw);
+        return {u * c + v * s, -u * s + v * c};
+    }
+};
+
+/// The zoom that fits the whole picture in the frame.
+float FitZoom(const Frame& frame, const BbYtMapArt::Chart& chart) {
+    const float w = float(chart.width) / chart.ppm, h = float(chart.height) / chart.ppm;
+    return std::min((frame.p1.x - frame.p0.x) / w, (frame.p1.y - frame.p0.y) / h) * 0.95f;
+}
+
+void CentreOnChart(uint32_t map, const BbYtMapArt::Chart& chart) {
+    const Place p = AtlasOffset(map);
+    state.cx = chart.x0 + float(chart.width) / chart.ppm * 0.5f + p.dx;
+    state.cz = chart.z1 - float(chart.height) / chart.ppm * 0.5f + p.dz;
+}
+
+/// The atlas's extent of the pictures drawn so far: x0, x1, z0, z1.
+std::array<float, 4> AtlasExtent() {
+    float x0 = FLT_MAX, x1 = -FLT_MAX, z0 = FLT_MAX, z1 = -FLT_MAX;
+    for (const auto& [map, c] : charts) {
+        const BbYtMapArt::Chart& chart = *c.chart;
+        const Place p = AtlasOffset(map);
+        x0 = std::min(x0, chart.x0 + p.dx), x1 = std::max(x1, chart.x0 + float(chart.width) / chart.ppm + p.dx);
+        z0 = std::min(z0, chart.z1 - float(chart.height) / chart.ppm + p.dz), z1 = std::max(z1, chart.z1 + p.dz);
+    }
+    return {x0, x1, z0, z1};
+}
+
+/// The picture's top (BbYtMapArt::Chart::Storeys) at an atlas spot; NaN where nothing is drawn.
+float TopAt(float x, float z) {
+    for (const auto& [map, c] : charts) {
+        const BbYtMapArt::Chart& chart = *c.chart;
+        const BbYtMapArt::Chart::Storeys& s = chart.storeys;
+        const Place p = AtlasOffset(map);
+        const auto [px, py] = chart.PixelOf(x - p.dx, z - p.dz);
+        const int cx = int(std::floor(px)) / BbYtMapArt::Chart::FloorCell, cy = int(std::floor(py)) / BbYtMapArt::Chart::FloorCell;
+        if (px >= 0 && py >= 0 && cx < s.width && cy < s.height) {
+            const int16_t top = s.roof[size_t(cy) * size_t(s.width) + size_t(cx)];
+            if (top != BbYtMapArt::Chart::NoHeight) {
+                return float(top) / 10.0f;
+            }
+        }
+    }
+    return NAN;
+}
+
+/// Kaniel 2026-10-24: the boxes (x0, y0, x1, y1) of the names drawn on the picture this frame, for
+/// the pings' words to keep off.
+std::vector<float> name_boxes;
+void NoteName(ImFont* font, float size, ImVec2 at, const char* text, float align) {
+    const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+    const float x0 = at.x - extent.x * align;
+    name_boxes.insert(name_boxes.end(), {x0, at.y, x0 + extent.x, at.y + extent.y});
+}
+
+/// A small lamp: its post and its glowing head; `focused` rings it.
+void LampMark(ImDrawList* draw, ImVec2 at, bool focused, float pulse) {
+    const float r = S(7.0f);
+    draw->AddCircleFilled(at, r * 2.4f, LampLight(0.10f + 0.06f * pulse), 24);
+    draw->AddRectFilled(ImVec2(at.x - S(1.2f), at.y), ImVec2(at.x + S(1.2f), at.y + r * 1.6f), Party::Iron(0.95f));
+    draw->AddCircleFilled(at, r, Party::Rgba(0.10f, 0.07f, 0.05f, 0.9f), 20);
+    draw->AddCircleFilled(at, r * 0.68f, LampLight(0.95f), 20);
+    if (focused) {
+        draw->AddCircle(at, r * 2.0f + S(2.0f) * pulse, Gold(0.95f), 32, S(2.0f));
+    }
+}
+
+/// This player: an arrow turned to the camera's heading (0 north, turning right toward east).
+void PlayerMark(ImDrawList* draw, ImVec2 at) {
+    const float h = view.has_heading ? view.heading : 0.0f;
+    const ImVec2 dir(std::sin(h), -std::cos(h)), side(-dir.y, dir.x);
+    const float len = S(15.0f), wid = S(9.0f);
+    const ImVec2 tip(at.x + dir.x * len, at.y + dir.y * len);
+    const ImVec2 back(at.x - dir.x * len * 0.45f, at.y - dir.y * len * 0.45f);
+    const ImVec2 l(back.x - dir.x * S(4.0f) + side.x * wid, back.y - dir.y * S(4.0f) + side.y * wid);
+    const ImVec2 r(back.x - dir.x * S(4.0f) - side.x * wid, back.y - dir.y * S(4.0f) - side.y * wid);
+    draw->AddCircleFilled(at, S(15.0f), Party::Rgba(0, 0, 0, 0.35f), 24);
+    draw->AddQuadFilled(tip, l, back, r, Party::Rgba(0.97f, 0.96f, 0.92f, 1.0f));
+    draw->AddQuad(tip, l, back, r, Party::Rgba(0.05f, 0.04f, 0.03f, 0.9f), S(1.5f));
+}
+
+/// A party member: its portrait (or initial) in a dark disc, ringed in light gray; red while down.
+void MemberMark(ImDrawList* draw, ImVec2 at, int index, bool label = true) {
+    const bbcoop_map_member& m = view.members[index];
+    const bool down = m.vital == BBCOOP_VITAL_DOWN, dead = m.vital == BBCOOP_VITAL_DEAD;
+    const float r = S(13.0f);
+    draw->AddCircleFilled(ImVec2(at.x + S(1.0f), at.y + S(1.5f)), r + S(1.5f), Party::Rgba(0, 0, 0, 0.55f), 32);
+    draw->AddCircleFilled(at, r, Party::Rgba(0.06f, 0.05f, 0.05f, 0.92f), 32);
+    const char* name = m.name[0] != '\0' ? m.name : Ui::T("Hunter", "Охотник"); // never an online id
+    const Compass::PortraitTexture& face = portraits[index];
+    if (face.has && face.member == m.board && !dead) {
+        const float f = r - S(1.0f);
+        draw->AddImage(face.texture->GetTexRef(), ImVec2(at.x - f, at.y - f), ImVec2(at.x + f, at.y + f));
+    } else {
+        const std::string initial = Compass::Initial(name);
+        const float size = S(17.0f);
+        const ImVec2 extent = serif_font->CalcTextSizeA(size, FLT_MAX, 0.0f, initial.c_str());
+        Party::Text(draw, serif_font, size, ImVec2(at.x, at.y - extent.y * 0.5f), Gray(dead ? 0.5f : 1.0f),
+                    initial.c_str(), 0.5f);
+    }
+    draw->AddCircle(at, r, down ? Party::Blood(0.95f) : Gray(dead ? 0.5f : 1.0f), 32, S(2.0f));
+    if (label) {
+        Party::Text(draw, sans_font, S(14.0f), ImVec2(at.x, at.y + r + S(3.0f)), Gray(0.95f), name, 0.5f);
+        NoteName(sans_font, S(14.0f), ImVec2(at.x, at.y + r + S(3.0f)), name, 0.5f);
+    }
+}
+
+/// Kaniel 2026-10-20: this player's bloodstain: the compass's drop and its echoes under it.
+void StainMark(ImDrawList* draw, const bbcoop_map_stain& stain, ImVec2 at) {
+    const float r = S(12.0f);
+    Compass::Drop(draw, at, r, Gray(0.95f), Party::Rgba(0, 0, 0, 0.55f));
+    char echoes[16];
+    std::snprintf(echoes, sizeof(echoes), "%d", int(stain.echoes));
+    Party::Text(draw, sans_font, S(13.0f), ImVec2(at.x, at.y + r + S(3.0f)), Gray(0.9f), echoes, 0.5f);
+}
+
+/// The picture with its marks, inside the game's card art.
+void DrawPicture(ImDrawList* draw, const Frame& frame, const std::vector<const bbcoop_map_lamp*>& lamps,
+                 float pulse) {
+    MenuArt::Nine(draw, MenuArt::Card, ImVec2(frame.p0.x - S(14.0f), frame.p0.y - S(14.0f)),
+                  ImVec2(frame.p1.x + S(14.0f), frame.p1.y + S(14.0f)), 14.0f, S(12.0f), 0.95f);
+    draw->AddRectFilled(frame.p0, frame.p1, Party::Rgba(0.045f, 0.040f, 0.035f, 0.92f));
+    draw->PushClipRect(frame.p0, frame.p1, true);
+    name_boxes.clear();
+    if (const ChartTexture* shown = Shown()) {
+        // The world's other areas under the shown one, a little darker; the shown one over them.
+        const auto picture = [&](const ChartTexture& c, float tone) {
+            const BbYtMapArt::Chart& chart = *c.chart;
+            const ImVec2 a = frame.At(c.map, chart.x0, chart.z1);
+            const ImVec2 b = frame.At(c.map, chart.x0 + float(chart.width) / chart.ppm,
+                                      chart.z1 - float(chart.height) / chart.ppm);
+            draw->AddImage(c.texture->GetTexRef(), a, b, ImVec2(0, 0), ImVec2(1, 1), Party::Rgba(tone, tone, tone, 1.0f));
+        };
+        // Kaniel 2026-10-19 ("can we prerender it?"): each area's picture from the side the 3D
+        // view is seen from, placed by the view's own frame (BbYtMapArt::ToView) and its world's
+        // place on the atlas.
+        const auto side_picture = [&](int side, float alpha) {
+            const BbYtMapArt::ObliqueView seen = BbYtMapArt::ViewOf(side);
+            const float c = std::cos(seen.yaw), s = std::sin(seen.yaw), sp = std::sin(seen.pitch),
+                        cp = std::cos(seen.pitch);
+            const float cy = std::isnan(state.cy) ? 0.0f : state.cy;
+            const float uc = state.cx * c - state.cz * s, wc = (state.cx * s + state.cz * c) * sp + cy * cp;
+            std::vector<std::pair<float, const ChartTexture*>> drawn;
+            for (const auto& [key, side_chart] : sides) {
+                if (int(key & 7u) == side && side_chart.texture != nullptr) {
+                    const BbYtMapArt::Chart& chart = *side_chart.chart;
+                    // Far areas first: the top of a picture lies furthest away.
+                    drawn.push_back({chart.z1, &side_chart});
+                }
+            }
+            std::sort(drawn.begin(), drawn.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+            const ImVec2 m = frame.Mid();
+            for (const auto& [far, side_chart] : drawn) {
+                const BbYtMapArt::Chart& chart = *side_chart->chart;
+                const Place p = AtlasOffset(side_chart->map);
+                const float du = p.dx * c - p.dz * s, dw = (p.dx * s + p.dz * c) * sp;
+                const ImVec2 a(m.x + (chart.x0 + du - uc) * state.zoom, m.y - (chart.z1 + dw - wc) * state.zoom);
+                const ImVec2 b(a.x + float(chart.width) / chart.ppm * state.zoom,
+                               a.y + float(chart.height) / chart.ppm * state.zoom);
+                const float tone = side_chart->map == state.shown ? 1.0f : 0.62f;
+                draw->AddImage(side_chart->texture->GetTexRef(), a, b, ImVec2(0, 0), ImVec2(1, 1),
+                               Party::Rgba(tone, tone, tone, alpha));
+            }
+            return !drawn.empty();
+        };
+        bool sides_shown = state.three_d && !Live() && side_picture(state.side, 1.0f);
+        if (state.three_d && Live() && live_ready) {
+            // Kaniel 2026-10-19 (live 3D): the models drawn this frame on the GPU, with this camera.
+            ImVec2 uv1(1, 1);
+            const ImTextureRef live_picture = BbMap3d::Request(
+                BbMap3d::Camera{frame.p0.x, frame.p0.y, frame.p1.x, frame.p1.y, state.cx,
+                                std::isnan(state.cy) ? 0.0f : state.cy, state.cz, state.yaw, state.pitch, state.zoom},
+                uv1);
+            if (live_picture.GetTexID() != ImTextureID_Invalid) {
+                draw->AddImage(live_picture, frame.p0, frame.p1, ImVec2(0, 0), uv1);
+                sides_shown = true;
+            }
+        }
+        // Kaniel 2026-10-19 ("now it shows this state with boxes"): while the sides are still
+        // being drawn, the flat map with a note.
+        const bool preparing = state.three_d && !sides_shown;
+        if (!sides_shown) {
+            for (const auto& [map, c] : charts) {
+                if (map != state.shown && c.texture != nullptr) {
+                    picture(c, 0.62f);
+                }
+            }
+            picture(*shown, 1.0f);
+        }
+        // Zoomed out: each area's name over its middle.
+        if (state.zoom < S(1.2f) && charts.size() > 1) {
+            for (const auto& [map, c] : charts) {
+                const BbYtMapArt::Chart& chart = *c.chart;
+                const ImVec2 at = frame.At(map, chart.x0 + float(chart.width) / chart.ppm * 0.5f,
+                                           chart.z1 - float(chart.height) / chart.ppm * 0.5f);
+                Party::Text(draw, MenuArt::Font(), S(map == state.shown ? 24.0f : 20.0f), at,
+                            map == state.shown ? Bright() : Plain(0.8f), AreaName(map).c_str(), 0.5f);
+                NoteName(MenuArt::Font(), S(map == state.shown ? 24.0f : 20.0f), at, AreaName(map).c_str(), 0.5f);
+            }
+        }
+        // Kaniel 2026-10-18: the places the game names (Iosefka's Clinic, the Healing Church
+        // Workshop) where their floors lie, once close enough to read.
+        if (state.zoom >= S(1.0f)) {
+            for (const auto& [map, c] : charts) {
+                for (const BbYtMapArt::Chart::Label& label : c.chart->labels) {
+                    const std::string name = BbMapCharts::AreaName(label.name_id);
+                    if (!name.empty()) {
+                        // A little under its middle: a lamp's name sits over the lamp there.
+                        const ImVec2 at = frame.At(map, label.x, label.z, TopAt(label.x + AtlasOffset(map).dx,
+                                                                                label.z + AtlasOffset(map).dz));
+                        Party::Text(draw, MenuArt::Font(), S(17.0f), ImVec2(at.x, at.y + S(22.0f)), Plain(0.85f),
+                                    name.c_str(), 0.5f);
+                        NoteName(MenuArt::Font(), S(17.0f), ImVec2(at.x, at.y + S(22.0f)), name.c_str(), 0.5f);
+                    }
+                }
+            }
+        }
+        // The lamps lit in the other areas, then the shown area's (focusable).
+        for (int i = 0; i < view.lamp_count; ++i) {
+            const bbcoop_map_lamp& lamp = view.lamps[i];
+            if (lamp.lit && lamp.map != state.shown && charts.contains(lamp.map)) {
+                LampMark(draw, frame.At(lamp.map, lamp.x, lamp.z, lamp.y), false, 0.0f);
+            }
+        }
+        for (size_t i = 0; i < lamps.size(); ++i) {
+            LampMark(draw, frame.At(lamps[i]->map, lamps[i]->x, lamps[i]->z, lamps[i]->y), int(i) == state.focus, pulse);
+        }
+        // Kaniel 2026-10-20: this player's bloodstain on its map, under the members.
+        if (BbSettings::Get().bloodstains && view.has_stain && charts.contains(view.stain.map)) {
+            StainMark(draw, view.stain, frame.At(view.stain.map, view.stain.x, view.stain.z, view.stain.y));
+        }
+        for (int i = 0; i < view.member_count; ++i) {
+            const bbcoop_map_member& m = view.members[i];
+            if (m.has_at && m.map != 0) {
+                MemberMark(draw, frame.At(m.map, m.x, m.z, m.y), i);
+            }
+        }
+        if (view.has_me && view.map != 0) {
+            PlayerMark(draw, frame.At(view.map, view.x, view.z, view.y));
+        }
+        // The lamp under the cursor (else the list's): ringed, its name over it.
+        const bbcoop_map_lamp* named = nullptr;
+        for (int i = 0; i < view.lamp_count; ++i) {
+            if (view.lamps[i].warp_point == state.hover) {
+                named = &view.lamps[i];
+            }
+        }
+        if (named == nullptr && state.focus >= 0 && state.focus < int(lamps.size())) {
+            named = lamps[size_t(state.focus)];
+        }
+        if (named != nullptr) {
+            const ImVec2 at = frame.At(named->map, named->x, named->z, named->y);
+            LampMark(draw, at, true, pulse);
+            const std::string name = BbMapCharts::LampName(named->name_id);
+            Party::Text(draw, MenuArt::Font(), S(20.0f), ImVec2(at.x, at.y - S(40.0f)), Bright(), name.c_str(), 0.5f);
+            NoteName(MenuArt::Font(), S(20.0f), ImVec2(at.x, at.y - S(40.0f)), name.c_str(), 0.5f);
+        }
+        // Kaniel 2026-10-24: the team's pings, on every map, drawn last: their words go off the
+        // place names (one on another area than this player's names it).
+        for (int i = 0; i < Pings::view.count; ++i) {
+            const bbcoop_ping& ping = Pings::view.pings[i];
+            if (!charts.contains(ping.map)) {
+                continue;
+            }
+            const float alpha = Pings::Alpha(ping), r = S(11.0f), size = S(17.0f);
+            const ImVec2 at = frame.At(ping.map, ping.x, ping.z, ping.y);
+            Pings::Mark(draw, at, r, alpha);
+            const std::string line = Pings::Label(ping, false, ping.map != view.map ? AreaName(ping.map) : std::string{});
+            const ImVec2 extent = sans_font->CalcTextSizeA(size, FLT_MAX, 0.0f, line.c_str());
+            float box[4];
+            bbcoop_ping_label_place(at.x, at.y, r, extent.x, extent.y, name_boxes.data(), int(name_boxes.size() / 4),
+                                    S(4.0f), box);
+            Pings::Words(draw, size, ImVec2(box[0], box[1]), alpha, line.c_str(), 0.0f);
+            name_boxes.insert(name_boxes.end(), box, box + 4);
+        }
+        // The cursor: a ring with four ticks, in the compass's light gray.
+        if (state.cursor.x >= 0.0f) {
+            const ImVec2 c = state.cursor;
+            const float r = S(16.0f), t = S(10.0f); // Kaniel 2026-10-19: "a bit bigger"
+            const ImU32 ink = Party::Rgba(0, 0, 0, 0.6f), gray = Gray(0.95f);
+            for (const auto& [color, width] : {std::pair{ink, S(3.5f)}, {gray, S(1.6f)}}) {
+                draw->AddCircle(c, r, color, 32, width);
+                draw->AddLine(ImVec2(c.x - r - t, c.y), ImVec2(c.x - r + S(2.0f), c.y), color, width);
+                draw->AddLine(ImVec2(c.x + r - S(2.0f), c.y), ImVec2(c.x + r + t, c.y), color, width);
+                draw->AddLine(ImVec2(c.x, c.y - r - t), ImVec2(c.x, c.y - r + S(2.0f)), color, width);
+                draw->AddLine(ImVec2(c.x, c.y + r - S(2.0f)), ImVec2(c.x, c.y + r + t), color, width);
+            }
+        }
+        if (preparing) {
+            Party::Text(draw, MenuArt::Font(), S(22.0f), ImVec2(frame.Mid().x, frame.p0.y + S(16.0f)), Plain(0.9f),
+                        T("Preparing the 3D view...", "Готовится 3D-вид..."), 0.5f);
+        }
+    } else {
+        ImGui::PushFont(MenuArt::Font(), 24.0f);
+        const bool failed = BbMapCharts::Failed(state.shown);
+        const std::string text = failed ? T("No map of this place", "Для этого места нет карты")
+                                        : std::string(T("Charting the area", "Составляется карта")) +
+                                              std::string(int(ImGui::GetTime() * 2.0) % 4, '.');
+        const ImVec2 ts = ImGui::CalcTextSize(text.c_str());
+        const ImVec2 m = frame.Mid();
+        draw->AddText(ImVec2(m.x - ts.x * 0.5f, m.y - ts.y * 0.5f), failed ? Dim() : Plain(0.85f), text.c_str());
+        ImGui::PopFont();
+    }
+    draw->PopClipRect();
+    MenuArt::Vignette(draw, frame.p0, frame.p1, 0.35f);
+}
+
+/// The right-hand column: the area's lit lamps (the focused one framed), then the party.
+void DrawList(ImDrawList* draw, ImVec2 at, float width, float bottom, const std::vector<const bbcoop_map_lamp*>& lamps) {
+    ImGui::PushFont(MenuArt::Font(), 22.0f);
+    draw->AddText(at, Gold(), T("Lamps", "Лампы"));
+    ImGui::PopFont();
+    ListRule(draw, at.x, at.x + width, at.y + S(34.0f));
+    float y = at.y + S(46.0f);
+    const float row_h = S(40.0f);
+    ImGui::PushFont(MenuArt::Font(), 19.0f);
+    if (lamps.empty()) {
+        draw->AddText(ImVec2(at.x + S(8.0f), y + S(8.0f)), Dim(), T("No lamp lit here", "Здесь нет зажжённых ламп"));
+        y += row_h;
+    }
+    for (size_t i = 0; i < lamps.size() && y + row_h < bottom - S(150.0f); ++i, y += row_h) {
+        const ImVec2 p0(at.x - S(6.0f), y - S(2.0f)), p1(at.x + width + S(4.0f), y + row_h - S(4.0f));
+        MenuArt::Nine(draw, MenuArt::Row, p0, p1, 10.0f, S(6.0f), 0.8f);
+        ImGui::SetCursorScreenPos(p0);
+        ImGui::PushID(int(i));
+        if (ImGui::InvisibleButton("##lamp", ImVec2(p1.x - p0.x, p1.y - p0.y))) {
+            state.focus = int(i);
+            state.asking = lamps[i]->warp_point;
+            state.ask_yes = true;
+        }
+        if (ImGui::IsItemHovered() && ImGui::GetIO().MouseDelta.x * ImGui::GetIO().MouseDelta.x +
+                                              ImGui::GetIO().MouseDelta.y * ImGui::GetIO().MouseDelta.y >
+                                          0.0f) {
+            state.focus = int(i);
+        }
+        ImGui::PopID();
+        const bool focused = int(i) == state.focus;
+        if (focused) {
+            const float in = S(2.0f);
+            draw->AddRectFilled(ImVec2(p0.x + in, p0.y + in), ImVec2(p1.x - in, p1.y - in), Gold(0.10f));
+            draw->AddRect(ImVec2(p0.x + in, p0.y + in), ImVec2(p1.x - in, p1.y - in), Gold(0.9f), 0.0f, 0, S(1.5f));
+        }
+        LampMark(draw, ImVec2(at.x + S(14.0f), y + row_h * 0.5f - S(4.0f)), false, 0.0f);
+        const std::string name = BbMapCharts::LampName(lamps[i]->name_id);
+        draw->AddText(ImVec2(at.x + S(34.0f), y + S(8.0f)), focused ? Bright() : Plain(),
+                      Fit(name.c_str(), width - S(40.0f)).c_str());
+    }
+    ImGui::PopFont();
+    // The party: who is where.
+    y += S(18.0f);
+    if (view.member_count > 0) {
+        ImGui::PushFont(MenuArt::Font(), 22.0f);
+        draw->AddText(ImVec2(at.x, y), Gold(), T("Hunters", "Охотники"));
+        ImGui::PopFont();
+        ListRule(draw, at.x, at.x + width, y + S(34.0f));
+        y += S(46.0f);
+        ImGui::PushFont(MenuArt::Font(), 18.0f);
+        for (int i = 0; i < view.member_count && y + row_h < bottom; ++i, y += row_h) {
+            const bbcoop_map_member& m = view.members[i];
+            MemberMark(draw, ImVec2(at.x + S(14.0f), y + S(10.0f)), i, false);
+            const std::string where = m.map == 0 ? T("Away", "Не в мире") : AreaName(m.map);
+            const char* name = m.name[0] != '\0' ? m.name : Ui::T("Hunter", "Охотник");
+            draw->AddText(ImVec2(at.x + S(38.0f), y + S(1.0f)), Plain(), Fit(name, width * 0.45f).c_str());
+            const std::string shown = Fit(where.c_str(), width * 0.5f);
+            const float wx = at.x + width - ImGui::CalcTextSize(shown.c_str()).x;
+            draw->AddText(ImVec2(wx, y + S(1.0f)), m.map == view.map ? Gray(0.95f) : Dim(), shown.c_str());
+        }
+        ImGui::PopFont();
+    }
+}
+
+/// The question before a trip: the lamp's name, Yes and No in the game's rows.
+void DrawQuestion(ImDrawList* draw, ImVec2 display, bool yes_pressed, bool no_pressed) {
+    const bbcoop_map_lamp* lamp = nullptr;
+    for (int i = 0; i < view.lamp_count; ++i) {
+        if (view.lamps[i].warp_point == state.asking) {
+            lamp = &view.lamps[i];
+        }
+    }
+    if (lamp == nullptr) {
+        state.asking = 0;
+        return;
+    }
+    const ImVec2 size(S(640.0f), S(230.0f));
+    const ImVec2 p0((display.x - size.x) * 0.5f, (display.y - size.y) * 0.5f), p1(p0.x + size.x, p0.y + size.y);
+    draw->AddRectFilled(ImVec2(0, 0), display, Party::Rgba(0, 0, 0, 0.45f));
+    HunterCard(draw, p0, p1, false);
+    ImGui::PushFont(MenuArt::Font(), 24.0f);
+    const std::string name = BbMapCharts::LampName(lamp->name_id);
+    ImVec2 ts = ImGui::CalcTextSize(name.c_str());
+    draw->AddText(ImVec2((display.x - ts.x) * 0.5f, p0.y + S(44.0f)), Bright(), name.c_str());
+    ImGui::PopFont();
+    ImGui::PushFont(MenuArt::Font(), 20.0f);
+    const char* line = T("Travel to this lamp?", "Отправиться к этой лампе?");
+    ts = ImGui::CalcTextSize(line);
+    draw->AddText(ImVec2((display.x - ts.x) * 0.5f, p0.y + S(80.0f)), Plain(), line);
+    ImGui::PopFont();
+    Divider(draw, p0.x + S(40.0f), p1.x - S(40.0f), p0.y + S(122.0f), 0.7f);
+    ImGui::PushFont(MenuArt::Font(), 22.0f);
+    const float bw = S(200.0f), bh = S(48.0f), gap = S(30.0f);
+    const float bx = (display.x - 2 * bw - gap) * 0.5f, by = p1.y - bh - S(36.0f);
+    bool choose = yes_pressed, cancel = no_pressed;
+    for (int b = 0; b < 2; ++b) {
+        const bool yes = b == 0;
+        const ImVec2 a(bx + float(b) * (bw + gap), by), e(a.x + bw, a.y + bh);
+        MenuArt::Nine(draw, MenuArt::Row, a, e, 12.0f, S(9.0f), 1.0f);
+        ImGui::SetCursorScreenPos(a);
+        ImGui::PushID(b);
+        if (ImGui::InvisibleButton("##ask", ImVec2(bw, bh))) {
+            (yes ? choose : cancel) = true;
+            state.ask_yes = yes;
+        }
+        if (ImGui::IsItemHovered()) {
+            state.ask_yes = yes;
+        }
+        ImGui::PopID();
+        const bool focused = state.ask_yes == yes;
+        if (focused) {
+            draw->AddRect(ImVec2(a.x + S(2.0f), a.y + S(2.0f)), ImVec2(e.x - S(2.0f), e.y - S(2.0f)), Gold(0.9f), 0.0f,
+                          0, S(1.5f));
+        }
+        const char* label = yes ? T("Travel", "В путь") : T("Stay", "Остаться");
+        ts = ImGui::CalcTextSize(label);
+        draw->AddText(ImVec2(a.x + (bw - ts.x) * 0.5f, a.y + (bh - ts.y) * 0.5f), focused ? Bright() : Plain(), label);
+    }
+    ImGui::PopFont();
+    if (choose && state.ask_yes) {
+        if (view.block == BBCOOP_MAP_GO) {
+            bbcoop_map_travel(state.asking);
+            bbcoop_map_menu(0);
+        } else {
+            state.notice = BlockText(view.block);
+            state.notice_until = ImGui::GetTime() + 3.0;
+        }
+        state.asking = 0;
+    } else if (cancel || (choose && !state.ask_yes)) {
+        state.asking = 0;
+    }
+}
+
+/// The game's key guide at the bottom: its buttons' icons (a keyboard player's keys as key caps),
+/// then what they do, centred on [x0, x1] above `bottom`.
+void DrawKeys(ImDrawList* draw, float x0, float x1, float bottom) {
+    ImGui::PushFont(MenuArt::Font(), 18.0f);
+    // Kaniel 2026-10-19 ("make it opt in"): L3 only while the 3D map is on in the settings.
+    std::vector<Keys::Hint> keys = {
+        {"L1 R1", "Q E", T("Area", "Область")},
+        {"LS", "WASD", T("Move", "Сдвиг")},
+        {state.three_d && Live() ? "L2 R2" : "RS", "- =", T("Zoom", "Масштаб")},
+        {"Options", "C", T("You", "Вы")},
+        {"Square", "RMB", T("Ping", "Метка")},
+        {"Triangle", "Tab", T("Whole map", "Вся карта")},
+        {"R3", "F", std::isnan(drawn_floors) ? T("Floors", "Этажи") : T("Roofs", "Крыши")},
+    };
+    if (state.three_d && Live()) {
+        keys.insert(keys.begin() + 3, {"RS", "Z X", T("Turn", "Поворот")});
+    }
+    if (state.three_d || BbSettings::Get().map_3d) {
+        keys.push_back({"L3", "V", state.three_d ? T("Flat", "Плоско") : T("3D", "3D")});
+    }
+    keys.push_back({"Cross", "Enter", T("Travel", "В путь")});
+    keys.push_back({"Circle", "Esc", T("Close", "Закрыть")});
+    Keys::Guide(draw, keys, x0, x1, bottom);
+    ImGui::PopFont();
+}
+
+/// Kaniel 2026-10-24: a team ping on the spot under `pick` (the cross, or the mouse): on the area
+/// drawn there, at its picture's height there (else this player's).
+void PingAt(const Frame& frame, ImVec2 pick) {
+    const ImVec2 m = frame.Mid();
+    const auto [dx, dz] = frame.Metres(pick.x - m.x, pick.y - m.y);
+    const float ax = state.cx + dx, az = state.cz + dz;
+    std::vector<bbcoop_ping_area> areas;
+    for (const auto& [map, c] : charts) {
+        const BbYtMapArt::Chart& chart = *c.chart;
+        const Place p = AtlasOffset(map);
+        areas.push_back({map, chart.x0 + p.dx, chart.x0 + float(chart.width) / chart.ppm + p.dx,
+                         chart.z1 - float(chart.height) / chart.ppm + p.dz, chart.z1 + p.dz, p.dx, p.dz});
+    }
+    float y = TopAt(ax, az);
+    if (std::isnan(y)) {
+        y = view.has_me ? view.y : 0.0f;
+    }
+    if (!bbcoop_ping_map(areas.data(), int(areas.size()), state.shown, ax, az, y)) {
+        std::printf("Map: no area under the ping at (%.1f, %.1f)\n", ax, az);
+    }
+}
+
+bool Pressed(std::initializer_list<ImGuiKey> keys, bool repeat = false) {
+    for (const ImGuiKey key : keys) {
+        if (ImGui::IsKeyPressed(key, repeat)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Moving and zooming the picture: the right stick, the arrow-free keys, the mouse.
+/// Kaniel 2026-10-19 ("more like elden ring"): the cross stays in the middle; the left stick (or
+/// WASD, or a left drag) moves the map under it, the right stick zooms (up: in), as L2 / R2, the
+/// wheel and = / - do. In the live 3D view the right stick turns (Z / X) and tilts it (a right drag
+/// does both), and only L2 / R2 zoom. Near a lit lamp the map slows and, once the stick lets go, settles
+/// with the lamp under the cross.
+void MoveView(const Frame& frame) {
+    ImGuiIO& io = ImGui::GetIO();
+    const float dt = std::min(io.DeltaTime, 0.1f);
+    const auto analog = [](ImGuiKey key) { return ImGui::GetKeyData(key)->AnalogValue; };
+    float lx = analog(ImGuiKey_GamepadLStickRight) - analog(ImGuiKey_GamepadLStickLeft);
+    float ly = analog(ImGuiKey_GamepadLStickDown) - analog(ImGuiKey_GamepadLStickUp);
+    const float rx = analog(ImGuiKey_GamepadRStickRight) - analog(ImGuiKey_GamepadRStickLeft);
+    const float ry = analog(ImGuiKey_GamepadRStickDown) - analog(ImGuiKey_GamepadRStickUp);
+    const bool inside = io.MousePos.x >= frame.p0.x && io.MousePos.x < frame.p1.x && io.MousePos.y >= frame.p0.y &&
+                        io.MousePos.y < frame.p1.y;
+    const bool live = state.three_d && Live();
+    if (state.three_d && !live) {
+        // Kaniel 2026-10-19 ("we need just one side"): the prerendered 3D view is seen from the south.
+        const BbYtMapArt::ObliqueView seen = BbYtMapArt::ViewOf(state.side);
+        state.yaw = seen.yaw;
+        state.pitch = seen.pitch;
+    }
+    if (live) {
+        // Kaniel 2026-10-19 ("in 3d right stick should rotate, r2/l2 zoom"): sideways turns, up and
+        // down tilts.
+        const float turn = (ImGui::IsKeyDown(ImGuiKey_X) ? 1.0f : 0.0f) - (ImGui::IsKeyDown(ImGuiKey_Z) ? 1.0f : 0.0f);
+        state.yaw += (rx + turn) * 1.8f * dt;
+        state.pitch = std::clamp(state.pitch - ry * 0.9f * dt, 0.35f, 1.5707f);
+        if (inside && ImGui::IsMouseDragging(ImGuiMouseButton_Right, 2.0f)) {
+            state.yaw += io.MouseDelta.x * 0.006f;
+            state.pitch = std::clamp(state.pitch + io.MouseDelta.y * 0.004f, 0.35f, 1.5707f);
+        }
+    }
+    lx += (ImGui::IsKeyDown(ImGuiKey_D) ? 1.0f : 0.0f) - (ImGui::IsKeyDown(ImGuiKey_A) ? 1.0f : 0.0f);
+    ly += (ImGui::IsKeyDown(ImGuiKey_S) ? 1.0f : 0.0f) - (ImGui::IsKeyDown(ImGuiKey_W) ? 1.0f : 0.0f);
+    // The lit lamp nearest the middle, on screen.
+    const ImVec2 mid = frame.Mid();
+    const bbcoop_map_lamp* near_lamp = nullptr;
+    ImVec2 near_at{};
+    float near_d = S(56.0f) * S(56.0f);
+    for (int i = 0; i < view.lamp_count; ++i) {
+        const bbcoop_map_lamp& lamp = view.lamps[i];
+        if (!lamp.lit || !charts.contains(lamp.map)) {
+            continue;
+        }
+        const ImVec2 at = frame.At(lamp.map, lamp.x, lamp.z, lamp.y);
+        const float d = (at.x - mid.x) * (at.x - mid.x) + (at.y - mid.y) * (at.y - mid.y);
+        if (d < near_d) {
+            near_d = d, near_lamp = &lamp, near_at = at;
+        }
+    }
+    const bool steering = std::abs(lx) > 0.15f || std::abs(ly) > 0.15f;
+    const float speed = S(700.0f) * (near_lamp != nullptr ? 0.55f : 1.0f); // screen pixels a second
+    if (steering) {
+        const auto [mx, mz] = frame.Metres(lx * speed * dt, ly * speed * dt);
+        state.cx += mx;
+        state.cz += mz;
+    } else if (near_lamp != nullptr && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        // Let go near a lamp: the map settles with it under the cross.
+        const float ease = std::min(1.0f, dt * 10.0f);
+        const auto [mx, mz] = frame.Metres((near_at.x - mid.x) * ease, (near_at.y - mid.y) * ease);
+        state.cx += mx;
+        state.cz += mz;
+    }
+    if (inside && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 2.0f)) {
+        const auto [mx, mz] = frame.Metres(io.MouseDelta.x, io.MouseDelta.y);
+        state.cx -= mx;
+        state.cz -= mz;
+    }
+    float zoom = live ? 1.0f : std::pow(2.0f, -ry * dt * 1.6f);
+    if (ImGui::IsKeyDown(ImGuiKey_GamepadR2)) {
+        zoom *= std::pow(2.0f, dt * 1.5f);
+    }
+    if (ImGui::IsKeyDown(ImGuiKey_GamepadL2)) {
+        zoom /= std::pow(2.0f, dt * 1.5f);
+    }
+    if (ImGui::IsKeyDown(ImGuiKey_Equal)) {
+        zoom *= std::pow(2.0f, dt * 1.5f);
+    }
+    if (ImGui::IsKeyDown(ImGuiKey_Minus)) {
+        zoom /= std::pow(2.0f, dt * 1.5f);
+    }
+    if (inside && io.MouseWheel != 0.0f) {
+        zoom *= std::pow(1.25f, io.MouseWheel);
+    }
+    state.zoom = std::clamp(state.zoom * zoom, S(0.05f), S(12.0f));
+    // The middle stays over the pictures.
+    if (!charts.empty()) {
+        const auto [x0, x1, z0, z1] = AtlasExtent();
+        state.cx = std::clamp(state.cx, x0, x1);
+        state.cz = std::clamp(state.cz, z0, z1);
+    }
+    // The 3D view turns round the ground at the middle (eased, so the picture never jumps).
+    if (const float top = TopAt(state.cx, state.cz); !std::isnan(top)) {
+        state.cy = std::isnan(state.cy) ? top : state.cy + (top - state.cy) * std::min(1.0f, dt * 4.0f);
+    }
+}
+
+/// The cross: always in the middle of the picture (a mouse pointing into the picture picks what
+/// is under it instead); the lit lamp under it becomes `state.hover`.
+void MoveCursor(const Frame& frame) {
+    ImGuiIO& io = ImGui::GetIO();
+    state.cursor = frame.Mid();
+    const bool inside = io.MousePos.x >= frame.p0.x && io.MousePos.x < frame.p1.x && io.MousePos.y >= frame.p0.y &&
+                        io.MousePos.y < frame.p1.y;
+    static double mouse_moved_at = -10.0;
+    if (inside && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f)) {
+        mouse_moved_at = ImGui::GetTime();
+    }
+    const ImVec2 pick = inside && ImGui::GetTime() - mouse_moved_at < 2.0 ? io.MousePos : state.cursor;
+    state.hover = 0;
+    float best = S(30.0f) * S(30.0f);
+    for (int i = 0; i < view.lamp_count; ++i) {
+        const bbcoop_map_lamp& lamp = view.lamps[i];
+        if (!lamp.lit || !charts.contains(lamp.map)) {
+            continue;
+        }
+        const ImVec2 at = frame.At(lamp.map, lamp.x, lamp.z, lamp.y);
+        const float d = (at.x - pick.x) * (at.x - pick.x) + (at.y - pick.y) * (at.y - pick.y);
+        if (d < best) {
+            best = d;
+            state.hover = lamp.warp_point;
+        }
+    }
+}
+
+void Screen() {
+    ImGuiIO& io = ImGui::GetIO();
+    const ImVec2 display = io.DisplaySize;
+    const float pulse = 0.5f + 0.5f * std::sin(float(ImGui::GetTime()) * 4.0f);
+    const auto areas = Areas();
+    if (state.fresh) {
+        state = {};
+        state.fresh = false;
+        state.opened = ImGui::GetTime();
+        // Kaniel 2026-10-19 ("use it as default"): with the 3D map on, the map first opens in 3D.
+        static bool first_opening = true;
+        if (first_opening) {
+            first_opening = false;
+            three_d_kept = BbSettings::Get().map_3d != BbSettings::Map3dOff;
+        }
+        state.three_d = three_d_kept;
+    }
+    // The player's own area once the game thread has read where it stands (a moment after opening).
+    if (!state.placed && (view.has_me || ImGui::GetTime() - state.opened > 1.5)) {
+        state.placed = true;
+        state.shown = view.map != 0 ? view.map : (areas.empty() ? 0 : areas.front());
+        state.zoom = 0;
+    }
+    // Keys first (the question takes them while it is up).
+    // The list's up and down: the d-pad and the arrows (the left stick moves the cursor).
+    const bool up = Pressed({ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp}, true);
+    const bool down = Pressed({ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown}, true);
+    const bool left = Pressed({ImGuiKey_LeftArrow, ImGuiKey_GamepadDpadLeft}, true);
+    const bool right = Pressed({ImGuiKey_RightArrow, ImGuiKey_GamepadDpadRight}, true);
+    const bool cross = Pressed({ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Space, ImGuiKey_GamepadFaceDown});
+    const bool asked_before = state.asking != 0; // a question opened this frame takes no keys yet
+    const bool circle = Pressed({ImGuiKey_Escape, ImGuiKey_GamepadFaceRight});
+    if (state.asking == 0) {
+        // Kaniel 2026-10-18: the touchpad (Back, View) that opened it closes it too.
+        if (circle || Pressed({ImGuiKey_M, ImGuiKey_GamepadBack})) {
+            bbcoop_map_menu(0);
+            return;
+        }
+        if (!areas.empty() && Pressed({ImGuiKey_GamepadL1, ImGuiKey_GamepadR1, ImGuiKey_Q, ImGuiKey_E, ImGuiKey_PageUp,
+                                       ImGuiKey_PageDown})) {
+            const bool next = Pressed({ImGuiKey_GamepadR1, ImGuiKey_E, ImGuiKey_PageDown});
+            auto it = std::find(areas.begin(), areas.end(), state.shown);
+            const int at = it == areas.end() ? 0 : int(it - areas.begin());
+            const int n = int(areas.size());
+            state.shown = areas[size_t(((at + (next ? 1 : -1)) % n + n) % n)];
+            state.zoom = 0;
+            state.focus = 0;
+        }
+    }
+    const auto lamps = LitLamps();
+    if (!lamps.empty()) {
+        state.focus = std::clamp(state.focus, 0, int(lamps.size()) - 1);
+    }
+
+    ImDrawList* back = ImGui::GetBackgroundDrawList();
+    back->AddRectFilled(ImVec2(0, 0), display, IM_COL32(0, 0, 0, 175));
+    ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+    const bool wall = MenuArt::Has(MenuArt::Wall);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, wall ? ImVec4(0, 0, 0, 0) : ImVec4(0.035f, 0.032f, 0.028f, 1.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin("##bbport_map", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNav);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    if (wall) {
+        MenuArt::Cover(draw, MenuArt::Wall, ImVec2(0, 0), display, 1.0f);
+        MenuArt::Vignette(draw, ImVec2(0, 0), display, 0.75f);
+    }
+    const ImVec2 size(std::min(S(1760.0f), display.x - S(60.0f)), display.y - S(40.0f));
+    const ImVec2 win((display.x - size.x) * 0.5f, (display.y - size.y) * 0.5f);
+    Divider(draw, win.x + S(24.0f), win.x + size.x - S(24.0f), win.y + S(14.0f));
+    Divider(draw, win.x + S(24.0f), win.x + size.x - S(24.0f), win.y + size.y - S(14.0f));
+
+    // The area's name, with L1 and R1 either side when there are others.
+    ImGui::PushFont(MenuArt::Font(), 40.0f);
+    const std::string title = state.shown != 0 ? AreaName(state.shown) : std::string(T("Map", "Карта"));
+    ImVec2 ts = ImGui::CalcTextSize(title.c_str());
+    const float mid = win.x + size.x * 0.5f;
+    draw->AddText(ImVec2(mid - ts.x * 0.5f, win.y + S(30.0f)), Bright(), title.c_str());
+    ImGui::PopFont();
+    // Kaniel 2026-10-18: an area whose main bosses are down carries the party list's headstone.
+    float title_end = mid + ts.x * 0.5f + S(24.0f);
+    for (int i = 0; i < view.cleared_count; ++i) {
+        if (view.cleared[i] == (state.shown & 0xFFFF0000u)) {
+            Party::Icon(draw, BbPartyIcons::Icon::Fallen, ImVec2(title_end + S(4.0f), win.y + S(54.0f)), S(34.0f), 0.8f);
+            title_end += S(30.0f);
+        }
+    }
+    if (areas.size() > 1) { // the buttons to the others: L1 and R1 (Q and E keys) either side
+        const bool keyboard = Keys::IconSet() == 'k';
+        const char* back = keyboard ? "Q" : "L1";
+        const float icon = S(30.0f), y = win.y + S(54.0f);
+        const float w = Keys::Glyphs(nullptr, back, keyboard, ImVec2(0, 0), icon, 1.0f);
+        Keys::Glyphs(draw, back, keyboard, ImVec2(mid - ts.x * 0.5f - S(24.0f) - w, y), icon, 0.9f);
+        Keys::Glyphs(draw, keyboard ? "E" : "R1", keyboard, ImVec2(title_end, y), icon, 0.9f);
+    }
+    const float ornament = HeaderOrnament(draw, mid, win.y + S(78.0f), 0.9f);
+
+    const float list_w = S(430.0f);
+    // Kaniel 2026-10-19: room under the picture for the key guide, clear of the bottom ornament.
+    const float top = win.y + S(84.0f) + ornament + S(20.0f), bottom = win.y + size.y - S(100.0f);
+    const Frame frame{ImVec2(win.x + S(40.0f), top), ImVec2(win.x + size.x - list_w - S(70.0f), bottom)};
+    if (const ChartTexture* shown = Shown(); state.zoom <= 0.0f && shown != nullptr) {
+        state.zoom = FitZoom(frame, *shown->chart);
+        CentreOnChart(state.shown, *shown->chart);
+        if (view.has_me && view.map == state.shown) {
+            state.zoom = std::max(state.zoom, S(3.0f)); // the streets round the player
+            const Place p = AtlasOffset(view.map);
+            state.cx = view.x + p.dx;
+            state.cz = view.z + p.dz;
+        }
+    }
+    if (state.asking == 0) {
+        if (state.zoom > 0.0f) {
+            MoveView(frame);
+            // Kaniel 2026-10-19 ("just one picture"): once the middle leaves the named area for
+            // another's ground, that one is named and listed.
+            const auto under = [&](uint32_t map, const BbYtMapArt::Chart& chart) {
+                const Place p = AtlasOffset(map);
+                const auto [px, py] = chart.PixelOf(state.cx - p.dx, state.cz - p.dz);
+                return px >= 0 && py >= 0 && px < float(chart.width) && py < float(chart.height) &&
+                       chart.rgba[(size_t(py) * size_t(chart.width) + size_t(px)) * 4 + 3] != 0;
+            };
+            const ChartTexture* named = Shown();
+            if (named == nullptr || !under(state.shown, *named->chart)) {
+                for (const auto& [map, c] : charts) {
+                    if (map != state.shown && under(map, *c.chart)) {
+                        state.shown = map;
+                        state.focus = 0;
+                        break;
+                    }
+                }
+            }
+        }
+        // Kaniel 2026-10-24: Square (or a right click on the picture, not a drag) pings the spot
+        // under the cursor; the player's own spot moved to Options (C stays).
+        if (BbSettings::Get().team_pings) {
+            const bool right_click = ImGui::IsMouseReleased(ImGuiMouseButton_Right) &&
+                                     io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < S(6.0f) * S(6.0f) &&
+                                     io.MousePos.x >= frame.p0.x && io.MousePos.x < frame.p1.x &&
+                                     io.MousePos.y >= frame.p0.y && io.MousePos.y < frame.p1.y;
+            if (Pressed({ImGuiKey_GamepadFaceLeft}) || right_click) {
+                PingAt(frame, right_click ? io.MousePos : state.cursor);
+            }
+        }
+        if (Pressed({ImGuiKey_GamepadStart, ImGuiKey_C}) && view.has_me && view.map != 0) {
+            const Place p = AtlasOffset(view.map);
+            state.cx = view.x + p.dx;
+            state.cz = view.z + p.dz;
+        }
+        if (Pressed({ImGuiKey_GamepadR3, ImGuiKey_F}) && view.has_me) {
+            state.floors = std::isnan(drawn_floors) ? 2 : 1;
+        }
+        // Kaniel 2026-10-19 ("3d map ... as an optional feature"): L3 (or V) turns the 3D view on
+        // and off; it stays as left for the next time.
+        if (Pressed({ImGuiKey_GamepadL3, ImGuiKey_V})) {
+            if (BbSettings::Get().map_3d || state.three_d) {
+                state.three_d = !state.three_d;
+                three_d_kept = state.three_d;
+                std::printf("Map: %s view\n", state.three_d ? "3D" : "flat");
+            } else {
+                state.notice = T("Turn on the 3D map in the settings (Insert, Display)",
+                                 "Включите 3D-карту в настройках (Insert, Изображение)");
+                state.notice_until = ImGui::GetTime() + 3.0;
+            }
+        }
+        // Kaniel 2026-10-17 ("one big map"), 2026-10-19 ("just one picture"): Triangle shows every
+        // world drawn so far.
+        if (Pressed({ImGuiKey_GamepadFaceUp, ImGuiKey_Tab}) && !charts.empty()) {
+            const auto [x0, x1, z0, z1] = AtlasExtent();
+            state.zoom = std::min((frame.p1.x - frame.p0.x) / std::max(1.0f, x1 - x0),
+                                  (frame.p1.y - frame.p0.y) / std::max(1.0f, z1 - z0)) * 0.95f;
+            state.zoom = std::max(state.zoom, S(0.05f));
+            state.cx = (x0 + x1) * 0.5f;
+            state.cz = (z0 + z1) * 0.5f;
+        }
+        if (!lamps.empty() && (up || down || left || right)) {
+            state.focus = std::clamp(state.focus + ((down || right) ? 1 : -1), 0, int(lamps.size()) - 1);
+            const Place p = AtlasOffset(lamps[size_t(state.focus)]->map);
+            state.cx = lamps[size_t(state.focus)]->x + p.dx; // the picture follows the focused lamp
+            state.cz = lamps[size_t(state.focus)]->z + p.dz;
+            state.cursor = frame.Mid(); // and the cursor sits on it
+        }
+        MoveCursor(frame);
+        // Cross (or a click on the picture): the lamp under the cursor, else the list's focused one.
+        const bool clicked = ImGui::IsMouseClicked(ImGuiMouseButton_Left) && state.hover != 0 &&
+                             io.MousePos.x >= frame.p0.x && io.MousePos.x < frame.p1.x &&
+                             io.MousePos.y >= frame.p0.y && io.MousePos.y < frame.p1.y;
+        if ((cross || clicked) && state.hover != 0) {
+            state.asking = state.hover;
+            state.ask_yes = true;
+        } else if (cross && !lamps.empty()) {
+            state.asking = lamps[size_t(state.focus)]->warp_point;
+            state.ask_yes = true;
+        }
+    }
+    DrawPicture(draw, frame, lamps, pulse);
+    DrawList(draw, ImVec2(frame.p1.x + S(46.0f), top), list_w, bottom, lamps);
+    if (!state.notice.empty() && ImGui::GetTime() < state.notice_until) {
+        ImGui::PushFont(MenuArt::Font(), 20.0f);
+        ts = ImGui::CalcTextSize(state.notice.c_str());
+        draw->AddText(ImVec2(mid - ts.x * 0.5f, bottom + S(8.0f)), IM_COL32(220, 150, 110, 255), state.notice.c_str());
+        ImGui::PopFont();
+    } else {
+        DrawKeys(draw, win.x + S(40.0f), win.x + size.x - S(40.0f), win.y + size.y - S(BbKeyGuide::BottomClearance));
+    }
+    if (state.asking != 0) {
+        if (asked_before && (left || right || up || down)) {
+            state.ask_yes = !state.ask_yes;
+        }
+        DrawQuestion(ImGui::GetForegroundDrawList(), display, asked_before && cross, asked_before && circle);
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+}
+
+} // namespace Map
+
 /// Kaniel 2026-10-25 (the travel together host rule): "Travel with the team?" over the game when
 /// this player's lamp or headstone trip waits for it, a member's trip for the team's vote (Yes or
 /// No, with the time left), and a short line while this player's vote waits or after a No.

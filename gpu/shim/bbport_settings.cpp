@@ -94,6 +94,10 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         }
     } else if (key == "free_camera") {
         v.coop_free_camera = i != 0;
+    } else if (key == "map_fog") {
+        v.coop_map_fog = i != 0;
+    } else if (key == "map_3d") {
+        v.coop_map_3d = std::clamp(i, 0, 1);
     } else if (key == "menu_pad_hold_ms") {
         v.menu_pad_hold_ms = std::clamp(i, 0, 5000);
     } else if (key == "vbao") {
@@ -533,6 +537,8 @@ void Save() {
     put("team_pings", flag(v.coop_team_pings));
     put("ping_key", CoopPingKeyNames[std::clamp(v.coop_ping_key.load(), 0, CoopPingKeyCount - 1)]);
     put("free_camera", flag(v.coop_free_camera));
+    put("map_fog", flag(v.coop_map_fog));
+    put("map_3d", std::to_string(std::clamp(v.coop_map_3d.load(), 0, 1)));
     put("vbao", flag(v.vbao));
     put("camera_speed_x", fixed(v.camera_speed[1], 2));
     put("camera_speed_y", fixed(v.camera_speed[0], 2));

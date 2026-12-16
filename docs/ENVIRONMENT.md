@@ -55,7 +55,7 @@ at its start (`Environment:` in the log) and warns about `BB_*` names it does no
 `=1: ...` / `=0: ...` / `=N: ...` say what that value does; `set: ...` means any value
 turns it on (even `0`).
 
-## Settings (114)
+## Settings (115)
 
 What players and the launchers set. The menu, bbport.ini and the launcher write most of them; set one by hand to override them.
 
@@ -126,6 +126,7 @@ What players and the launchers set. The menu, bbport.ini and the launcher write 
 | `BB_MAP_FONT` | file: the font of the map's names (the launcher's) |
 | `BB_MAP_ITEMS_ENABLED` | =1: items on the map (the launcher's) |
 | `BB_MAP_ITEM_CATEGORIES` | =list: the items the map shows (healing,insight,equipment,echoes) |
+| `BB_MAP_LIGHT_GAIN` | Yharnam Together's co-op map: how bright the game's baked light is drawn on its area pictures (3 by default; 0: none) |
 | `BB_MAP_NPC_MODE` | =all / new_dialogue / ...: the NPCs the map shows |
 | `BB_MAP_SOUND_GAIN` | =0-2: the level of the map's cursor sounds (0.024, the game's own quick-menu cursor) |
 | `BB_MAP_TRAVEL_ENABLED` | =1: travel to lamps from the map (the launcher's) |
