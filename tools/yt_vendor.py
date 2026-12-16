@@ -33,7 +33,9 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
 # Not copied: a single-header library this repository already has (gpu/third_party/httplib).
 SKIP = ("bbport/gpu/third_party/",)
 # Copied whole, beside the closure: the server's message definitions, compiled by protoc.
-EXTRA = ("server/src/shadnet.proto", "server/coop/coop.proto", "LICENSE")
+EXTRA = ("server/src/shadnet.proto", "server/coop/coop.proto", "LICENSE",
+         # The co-op's map event files, made from the player's own game (scripts/yt_coop_events.py).
+         "tools/re/party_boss_events.py")
 # The co-op's UI, which this port's GPU library draws (gpu/shim/bbport_yt_overlay.cpp): Yharnam
 # Together's overlay (the reference the port's copy follows: tools/yt_ui.py compares it with a new
 # release's), its self-contained helpers (compiled as they are), its menus' translations, its art

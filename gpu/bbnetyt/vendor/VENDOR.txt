@@ -271,3 +271,4 @@ server/coop/trade.h
 server/coop/world_log.cpp
 server/coop/world_log.h
 server/src/shadnet.proto
+tools/re/party_boss_events.py

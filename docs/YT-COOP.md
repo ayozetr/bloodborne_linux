@@ -170,6 +170,30 @@ others run. That is why the vendor copy must follow YT's releases.
    (a setting, a helper of its own) fails to compile in `bbport_yt_overlay.cpp`, and the stand-in
    goes there. Check the team screen in the game (below).
 
+## The co-op event files
+
+YT plays with copies of the game's map event files changed for a party: a guest finishes boss
+events (their loot, trophies and progress flags), runs the death and Hunter's Dream events, sees
+and enters boss fogs first, opens the chalice dungeons' doors and picks up its own copy of some
+items. YT's launcher makes them from the player's own game with its
+`tools/re/party_boss_events.py` (vendored as it is, `gpu/bbnetyt/vendor/tools/re/`); its docstring
+says what each change is and why.
+
+- `scripts/yt_coop_events.py`, from `run.sh` with the co-op on: the patcher run once on the game's
+  own `dvdroot_ps4/event` (whatever the case of its names) into
+  `<data>/out/yt-events/events-<key>/dvdroot_ps4/event`, the key made from the patcher and the
+  game's event files; a layer under the player's mods, as the field of view's and the gestures
+  menu's are. A new patcher or other event files make them again and drop the old ones.
+- The patcher needs the 1.09 files. If it refuses them, the game keeps its own events, and the
+  launch says so.
+- Checked on this PC's EU dump (CUSA00900, 01.09; YT tests on CUSA03173): 19 files, 314 changes,
+  and the module's log line reads them (`event files 26509cd91feecb0f`).
+- Every player of a party must play with the same changes. The module tells its peers a hash of
+  the files' bytes and logs a line when theirs differs; it refuses nothing. The bytes depend on
+  the zlib that packed them: a Python with zlib-ng (this PC's, CachyOS) packs them otherwise than
+  YT's Windows build (its Linux fork notes the same), so that line can show between a player of
+  this port and a YT player whose events are the same.
+
 ## The server
 
 Yharnam Together's co-op needs its own server (shadNet, C++/Qt 6.8, `server/` in YT's repository);
@@ -243,8 +267,8 @@ Next:
    (party portraits in the texture cache), its pad hooks (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
-2. **The co-op event files.** YT's launcher plays from a folder of links with its co-op map event
-   files over the game's (`coop-game/CUSA03173`).
+2. **Packaging.** The AppImage and the Linux folder do not ship `libbbnetyt.so` nor the vendored
+   event patcher yet (`packaging/default.nix`).
 3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's
    tunnel) that starts `tools/yt_server.sh`'s server for the host.
 4. **Checks against this port's own patches**: this port's own free camera (Game effects,

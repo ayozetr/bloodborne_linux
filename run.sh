@@ -106,6 +106,12 @@ if [[ -n $kit_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$kit_layer; fi
 gestures_layer=$("$PYTHON" scripts/gestures_menu.py "$game" --out "$out/gestures" \
     --on "${BB_GESTURES_NO_MOTION:-0}") || gestures_layer=
 if [[ -n $gestures_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$gestures_layer; fi
+# Yharnam Together's co-op: its map event files for a party (boss loot, fogs and deaths for a
+# guest), made from this game's own once (scripts/yt_coop_events.py, docs/YT-COOP.md), a layer
+# under the mods. Optional: without it the game keeps its own events.
+coop_events=$("$PYTHON" scripts/yt_coop_events.py "$game" --out "$out/yt-events" \
+    --on "${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0}") || coop_events=
+if [[ -n $coop_events ]]; then ui_mods=${ui_mods:+$ui_mods:}$coop_events; fi
 game=$("$PYTHON" scripts/mods.py "$game" --out "$out" \
     --mods-dir "${BB_MODS_DIR:-$data/mods}" --config "${BB_MODS_CONFIG:-$data/mods.json}" \
     --enabled "${BB_MODS_ENABLED:-1}" --ui-mods "$ui_mods" \
