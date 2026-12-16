@@ -17,6 +17,7 @@
 #include "render/gcn_to_vk.h"
 #include "render/runtime.h"
 #include "render/scheduler.h"
+#include "bbnetyt/vendor/bbport/gpu/bbcoop.h"
 
 namespace VideoCore {
 
@@ -557,6 +558,9 @@ ImageView& TextureCache::FindTexture(ImageId image_id, const ImageDesc& desc, Vi
     if (refresh) {
         UpdateImage(image_id, whole_chain);
     }
+    if (desc.type != BindingType::Storage) {
+        NotePortraitTexture(image); // the co-op's party portrait, when the status page samples it
+    }
     // Levels not uploaded yet are not sampled: the view starts at the first one there (its min
     // LOD), and no memo keeps it past the rest's upload.
     if (image.resident_level != 0 && whole_chain) {
@@ -591,6 +595,11 @@ ImageView& TextureCache::FindRenderTarget(ImageId image_id, const ImageDesc& des
     }
     image.usage.render_target = 1;
     UpdateImage(image_id);
+    // The co-op's party portrait: the off-screen status model read back as it is drawn, when the
+    // co-op asks for it (its TickPortraits).
+    if (CoopPortraits() && bbcoop_portrait_offscreen_wanted() != 0) {
+        NotePortraitTexture(image);
+    }
     // Its metadata surfaces.
     if (const VAddr cmask = desc.info.meta_info.cmask_addr) {
         surface_metas.emplace(cmask, MetaInfo{.type = MetaType::CMask});

@@ -302,6 +302,12 @@ private:
     ImageId ResolveDepthOverlap(const ImageInfo& info, BindingType binding, ImageId cache_id);
     ImageId ExpandImage(const ImageInfo& info, ImageId image_id);
     void QueueDownload(ImageId image_id);
+    /// Yharnam Together's co-op (docs/YT-COOP.md): the status page's character model, a 560x768
+    /// render target, read back for this player's party portrait (its bbcoop_portrait_model) at
+    /// most twice a second. Nothing without the co-op.
+    void NotePortraitTexture(Image& image);
+    /// The co-op is on (SHADPS4_BLOODBORNE_SEAMLESS_COOP=1), read once.
+    static bool CoopPortraits();
 
     // Registry and page watching (texture_cache_track.cpp).
     void RegisterImage(ImageId image_id);

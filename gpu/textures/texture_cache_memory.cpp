@@ -8,6 +8,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <cstring>
+#include <vector>
 #include <boost/container/small_vector.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -22,6 +25,7 @@
 #include "vulkan/instance.h"
 #include "render/runtime.h"
 #include "render/scheduler.h"
+#include "bbnetyt/vendor/bbport/gpu/bbcoop.h"
 
 namespace VideoCore {
 
@@ -441,6 +445,61 @@ void TextureCache::GarbageCollectSamplers() {
         configure(true);
         sampler_lru.ForEachItemBelow(below_tick, evict);
     }
+}
+
+bool TextureCache::CoopPortraits() {
+    static const bool on = [] {
+        const char* coop = std::getenv("SHADPS4_BLOODBORNE_SEAMLESS_COOP");
+        return coop && std::strcmp(coop, "1") == 0;
+    }();
+    return on;
+}
+
+void TextureCache::NotePortraitTexture(Image& image) {
+    // Yharnam Together's texture cache (its NotePortraitTexture and CaptureStatusModel): the
+    // status page's model target, 560x768 sRGB, drawn by the GPU.
+    constexpr u32 ModelWidth = 560, ModelHeight = 768;
+    const auto format = image.info.pixel_format;
+    const bool bgra = format == vk::Format::eB8G8R8A8Srgb;
+    if (!CoopPortraits() || image.info.size.width != ModelWidth || image.info.size.height != ModelHeight ||
+        (format != vk::Format::eR8G8B8A8Srgb && !bgra) || False(image.flags & ImageFlagBits::GpuModified)) {
+        return;
+    }
+    // One read back every half second while the page shows its model (the co-op keeps the last
+    // one of a showing).
+    static std::atomic<s64> captured_at{0};
+    const s64 now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now().time_since_epoch())
+                        .count();
+    s64 last = captured_at.load(std::memory_order_relaxed);
+    if (now - last < 500 || !captured_at.compare_exchange_strong(last, now)) {
+        return;
+    }
+    const u32 size = ModelWidth * ModelHeight * 4;
+    const auto download = runtime.GetStagingPool().Request(size, MemoryType::HostCached, 16, true);
+    const vk::BufferImageCopy copy = {
+        .bufferOffset = download.offset,
+        .bufferRowLength = 0,
+        .bufferImageHeight = 0,
+        .imageSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor,
+                             .mipLevel = 0,
+                             .baseArrayLayer = 0,
+                             .layerCount = 1},
+        .imageOffset = {0, 0, 0},
+        .imageExtent = {ModelWidth, ModelHeight, 1},
+    };
+    runtime.DownloadImage(&image, download.buffer, std::span{&copy, 1});
+    scheduler.DeferPriorityOperation([this, download, size, bgra] {
+        download.Invalidate();
+        std::vector<u8> rgba(download.mapped, download.mapped + size);
+        if (bgra) {
+            for (size_t at = 0; at < rgba.size(); at += 4) {
+                std::swap(rgba[at], rgba[at + 2]);
+            }
+        }
+        bbcoop_portrait_model(rgba.data(), int(ModelWidth), int(ModelHeight));
+        runtime.GetStagingPool().FreeDeferred(download);
+    });
 }
 
 } // namespace VideoCore

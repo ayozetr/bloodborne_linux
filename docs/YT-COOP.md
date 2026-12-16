@@ -108,8 +108,17 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
       character just arrived sees its lamps on black.
     - Not in this port: the live 3D view (YT's `bbport_map_3d.cpp`, its own Vulkan pass): the
       setting offers off and prerendered, and `BbMap3d` is a stub that has nothing to draw.
-  - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`).
-  - Not yet: the controls' key names (YT's controls are not this port's: the screens show the game's key guide
+  - The party's portraits (on the compass's and the map's markers): the module has the game draw
+    this character's status page model off-screen when its outfit has no portrait yet, and this
+    port's texture cache reads that 560x768 target back (`TextureCache::NotePortraitTexture`, YT's
+    `CaptureStatusModel`: when it is drawn as a render target and when the status page samples
+    it, at most twice a second) and hands it to `bbcoop_portrait_model`. The module keeps it in
+    `user/portraits/` and sends it to the party. Checked: the hunter's 128x128 portrait made and
+    kept on the first entry into the world.
+  - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, read once by the
+    texture cache too).
+  - Not yet: the party list's faces (YT's `RefreshPortraitSlot`: placeholder textures of YT's HUD
+    patch, `scripts/hud_patch.py` there, replaced by the members' pictures), the controls' key names (YT's controls are not this port's: the screens show the game's key guide
     icons), the HUD's shift to the frame's edges.
 
 ### What this port adds for it
@@ -265,8 +274,8 @@ the world following the server's log. Join by code opened this port's on-screen 
 
 Next:
 
-1. **The rest of YT's UI.** The map's live 3D view, YT's renderer hooks
-   (party portraits in the texture cache), its pad hooks (`bbcoop_party_death_pad`) and its HUD
+1. **The rest of YT's UI.** The map's live 3D view, YT's HUD patch and the party list's faces in
+   the texture cache, its pad hooks (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
 2. **Packaging, to check on the next CI build.** `libbbnetyt.so` and the event patcher (with YT's
