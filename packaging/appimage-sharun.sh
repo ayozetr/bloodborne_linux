@@ -157,6 +157,8 @@ export OUTPUT_APPIMAGE=0
 # The online module (gpu/bbnet20), when the build has it: named so that its libraries (OpenSSL,
 # ...) come along; the runtime dlopens it at BB_NET_MODULE (below).
 net=$(ls "$root/out/gpu/libbbnet20.so" 2>/dev/null || true)
+# Yharnam Together's co-op module (gpu/bbnetyt), the same way; run.sh takes it beside libbbnet20.so.
+netyt=$(ls "$root/out/gpu/libbbnetyt.so" 2>/dev/null || true)
 # Install from PKG (scripts/pkg_install.py): pkgextract (Unlicense), when the build has it.
 pkgextract=$(ls "$root/out/pkgextract/bin/pkgextract" 2>/dev/null || true)
 # The FSR 4.1.1 build's tools (the launcher's button, tools/fsr4cap/build_assets.sh): dxil-spirv
@@ -168,7 +170,7 @@ bash "$root/tools/fsr4cap/build_tools.sh" "$root/out/fsr4cap-tools"
 # first sends a request: bundled, since the image's loader does not look in the host's folders.
 "$quick" \
     "$root/out/bb-probe" "$root/out/bb-gpu-capabilities" "$root/out/bb-rca" \
-    ${net:+"$net"} ${pkgextract:+"$pkgextract"} \
+    ${net:+"$net"} ${netyt:+"$netyt"} ${pkgextract:+"$pkgextract"} \
     "$root/out/fsr4cap-tools/dxil-spirv/build/dxil-spirv" "$(command -v spirv-dis)" "$(command -v spirv-as)" \
     "$(command -v python3)" "$(command -v vulkaninfo)" \
     /usr/lib/libgtk-4.so* /usr/lib/libadwaita-1.so* /usr/lib/libgirepository-*.so* \
@@ -213,6 +215,16 @@ if [[ -n $net ]]; then
     [[ -n $module ]] || { echo 'libbbnet20.so is missing from the AppDir' >&2; exit 1; }
     mkdir -p "$d/net"
     ln -sf "$(realpath --relative-to="$d/net" "$module")" "$d/net/libbbnet20.so"
+fi
+if [[ -n $netyt ]]; then
+    module=$(find "$appdir/lib" -name libbbnetyt.so -print -quit)
+    [[ -n $module ]] || { echo 'libbbnetyt.so is missing from the AppDir' >&2; exit 1; }
+    mkdir -p "$d/net"
+    ln -sf "$(realpath --relative-to="$d/net" "$module")" "$d/net/libbbnetyt.so"
+    # Its event patcher (scripts/yt_coop_events.py finds it where it is in the tree), its licence.
+    for file in tools/re/party_boss_events.py LICENSE VENDOR.txt; do
+        install -Dm644 "$root/gpu/bbnetyt/vendor/$file" "$d/gpu/bbnetyt/vendor/$file"
+    done
 fi
 for driver in radeon intel; do
     ls "$appdir"/share/vulkan/icd.d/${driver}_icd*.json "$appdir"/lib/libvulkan_$driver.so \

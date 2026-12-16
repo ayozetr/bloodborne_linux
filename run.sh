@@ -330,8 +330,15 @@ if [[ ${BB_ONLINE:-0} == 1 && -f scripts/online.py ]]; then
         unset BB_BBSC
     fi
     if [[ -z ${BB_NET_MODULE:-} ]]; then
-        if [[ -n ${BB_PREBUILT:-} ]]; then BB_NET_MODULE=$PWD/bin/gpu/libbbnet20.so; else BB_NET_MODULE=$PWD/out/gpu/libbbnet20.so; fi
+        # Yharnam Together's co-op (SHADPS4_BLOODBORNE_SEAMLESS_COOP=1) is its own module (gpu/bbnetyt).
+        module=libbbnet20.so; [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 ]] && module=libbbnetyt.so
+        if [[ -n ${BB_PREBUILT:-} ]]; then BB_NET_MODULE=$PWD/bin/gpu/$module; else BB_NET_MODULE=$PWD/out/gpu/$module; fi
         export BB_NET_MODULE
+    elif [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 && ${BB_NET_MODULE##*/} == libbbnet20.so &&
+            -f ${BB_NET_MODULE%/*}/libbbnetyt.so ]]; then
+        # The packages hand over the shadNet module's path (the AppImage, the Linux folder): the
+        # co-op's sits beside it.
+        export BB_NET_MODULE=${BB_NET_MODULE%/*}/libbbnetyt.so
     fi
     export BB_SHADNET_SERVER=${BB_SHADNET_SERVER:-play.seamlesshunt.com:31313}
     # HTTPS needs CA certificates: OpenSSL from Nix looks only in its own store path (the

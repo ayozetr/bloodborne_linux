@@ -223,13 +223,15 @@ tools/yt_server.sh stop
 ## Running it (developers, for now)
 
 ```sh
-BB_GPU_LOG=info BB_ONLINE=1 BB_NET_MODULE=$PWD/out/gpu/libbbnetyt.so \
-SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 \
+BB_GPU_LOG=info BB_ONLINE=1 SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 \
 BB_SHADNET_SERVER=<host>:31314 BB_SHADNET_SERVER_KEY=<key> \
 BB_SHADNET_NPID=<id> BB_SHADNET_PASSWORD=<secret> \
 bash run.sh
 ```
 
+- With the co-op on, `run.sh` loads `libbbnetyt.so` (from source `out/gpu/`, packaged `bin/gpu/`),
+  or the one beside the `libbbnet20.so` a package hands over in `BB_NET_MODULE` (the AppImage's
+  `share/bbport/net/`, the Linux folder's `online/`). `BB_NET_MODULE` naming another file wins.
 - `<host>:31314` is the server's link (UDP); the WebAPI defaults to `http://<host>:31315`.
 - With `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, `run.sh` points the game's own server (`ss.info`,
   its services, on 20443) at the same host (`BB_COMMUNITY_SERVER`, `scripts/online.py`): YT's
@@ -267,8 +269,10 @@ Next:
    (party portraits in the texture cache), its pad hooks (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
-2. **Packaging.** The AppImage and the Linux folder do not ship `libbbnetyt.so` nor the vendored
-   event patcher yet (`packaging/default.nix`).
+2. **Packaging, to check on the next CI build.** `libbbnetyt.so` and the event patcher (with YT's
+   licence and VENDOR.txt) go into the AppImage (`packaging/appimage-sharun.sh`, the release's;
+   `appimage.sh` and `default.nix`, the Nix one) and the Linux folder (`online/`), when the build
+   made the module. Not built nor run here yet.
 3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's
    tunnel) that starts `tools/yt_server.sh`'s server for the host.
 4. **Checks against this port's own patches**: this port's own free camera (Game effects,

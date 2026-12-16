@@ -245,6 +245,15 @@ pkgs.stdenv.mkDerivation {
       install -Dm755 out/gpu/libbbnet20.so $d/bin/gpu/libbbnet20.so
       ${pkgs.binutils-unwrapped}/bin/strip --strip-debug $d/bin/gpu/libbbnet20.so 2>/dev/null || true
     fi
+    # Yharnam Together's co-op module (gpu/bbnetyt), when the build has it, and its event patcher
+    # (scripts/yt_coop_events.py finds it where it is in the tree), under its licence.
+    if [ -f out/gpu/libbbnetyt.so ]; then
+      install -Dm755 out/gpu/libbbnetyt.so $d/bin/gpu/libbbnetyt.so
+      ${pkgs.binutils-unwrapped}/bin/strip --strip-debug $d/bin/gpu/libbbnetyt.so 2>/dev/null || true
+      install -Dm644 gpu/bbnetyt/vendor/tools/re/party_boss_events.py $d/gpu/bbnetyt/vendor/tools/re/party_boss_events.py
+      install -Dm644 gpu/bbnetyt/vendor/LICENSE $d/gpu/bbnetyt/vendor/LICENSE
+      install -Dm644 gpu/bbnetyt/vendor/VENDOR.txt $d/gpu/bbnetyt/vendor/VENDOR.txt
+    fi
     if [ -f out/libbbport_dlss.so ]; then
       install -m755 out/libbbport_dlss.so $d/bin/libbbport_dlss.so
       for ngx in out/libnvidia-ngx-dlss.so.* out/libnvidia-ngx-dlssg.so.*; do

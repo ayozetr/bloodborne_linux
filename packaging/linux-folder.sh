@@ -28,6 +28,12 @@ if [[ -n $module ]]; then
 else
     echo "No libbbnet20.so in the AppImage: the folder plays offline only" >&2
 fi
+# Yharnam Together's co-op module beside it (run.sh takes it there with the co-op on).
+module=$(find "$folder/app/nix/store" -path '*/share/bbport/bin/gpu/libbbnetyt.so' -print -quit)
+if [[ -n $module ]]; then
+    chmod u+w "$(dirname "$module")"
+    mv "$module" "$folder/online/libbbnetyt.so"
+fi
 cat > "$folder/Bloodborne.sh" <<'SH'
 #!/bin/sh
 # Bloodborne (bbport): opens the launcher; "Bloodborne.sh --play" starts the game with its settings.
