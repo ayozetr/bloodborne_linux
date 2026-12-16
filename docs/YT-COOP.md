@@ -129,7 +129,16 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
     screen shows (`TextureCache::RefreshPortraitSlot`, YT's, with its `bbport_portraits.cpp`
     compiled as it is), and again when the picture or the screen's size changes. Not with
     `texture_quality` leaving levels out. Not seen yet: it needs a second player.
-  - Not yet: the controls' key names (YT's controls are not this port's: the screens show the game's key guide
+  - The pad: `bbgpu_coop_pad` (the GPU library, through the bridge) makes YT's `runtime_pad.c`
+    calls on the pad the game reads, from this port's `src/runtime_pad/sample.c` (both readers,
+    with Hunter's Atlas on or off): party death (a downed player keeps only the menu and the
+    camera; the attacks that revive), the free camera's pad (Square with L3 held), the party's
+    cutscene vote on Options, the cutscene that skips under the team's loading screen and the game's
+    page that goes back under a closed team screen (both while the overlay holds the input too).
+    `bbgpu_coop_camera_mouse` gives the mouse to a co-op camera (spectating, the free camera) before
+    the game's. Checked: the hunter still walks; the rest needs a party.
+  - Not yet: the touchpad's gestures (YT's: held opens the map, a double tap pings; this port's
+    touchpad and the Hunter's Atlas's chord use it already), the controls' key names (YT's controls are not this port's: the screens show the game's key guide
     icons), the HUD's shift to the frame's edges.
 
 ### What this port adds for it
@@ -285,7 +294,7 @@ the world following the server's log. Join by code opened this port's on-screen 
 
 Next:
 
-1. **The rest of YT's UI.** The map's live 3D view, its pad hooks (`bbcoop_party_death_pad`) and its HUD
+1. **The rest of YT's UI.** The map's live 3D view, the touchpad's gestures (`bbcoop_party_death_pad`) and its HUD
    patch (`scripts/hud_patch.py` there), the duel and trade menus (`bbport_trade_menu.cpp`) and its
    game menu pages (`bbport_game_menu.cpp`, which also words the game's own "not signed in" box).
 2. **Packaging, to check on the next CI build.** `libbbnetyt.so`, the event and party HUD

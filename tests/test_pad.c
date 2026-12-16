@@ -24,6 +24,10 @@ int bbgpu_world_active(void) { return 1; }
 unsigned long long bbgpu_world_us(void) { return 0; }
 int bbgpu_video_skip(void) { return 0; }
 int bbgpu_free_camera(void) { return 0; }
+void bbgpu_coop_pad(int captured, uint32_t *buttons, uint8_t *sticks, uint8_t *l2, uint8_t *r2) {
+    (void)captured; (void)buttons; (void)sticks; (void)l2; (void)r2;
+}
+int bbgpu_coop_camera_mouse(float dx, float dy) { (void)dx; (void)dy; return 0; }
 void runtime_re_watch_tick(const void *pad_buffer, uint64_t reads) { (void)pad_buffer; (void)reads; }
 uintptr_t runtime_libc_base;
 uintptr_t runtime_lookup(const RuntimeExport *table, size_t count, const char *name) {

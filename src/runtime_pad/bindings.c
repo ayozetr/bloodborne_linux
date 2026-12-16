@@ -592,6 +592,8 @@ static void mouse_auto_rotation_hold(int hold) {
 }
 static void apply_mouse_look(PadData *d, double dx, double dy, uint64_t now, int captured) {
     mouse_auto_rotation_hold(mouse_look && captured && !gamepad_playing && !bbgpu_free_camera());
+    /* A co-op camera (Yharnam Together's: spectating, its free camera) takes the mouse first. */
+    if (captured && (dx!=0 || dy!=0) && bbgpu_coop_camera_mouse((float)dx,(float)(mouse_invert_y ? -dy : dy))) dx=dy=0;
     /* The free camera (patch) takes the mouse through the right stick below. */
     if (captured && (dx!=0 || dy!=0) && !bbgpu_free_camera()) {
         const float k=MOUSE_RAD_PER_PIXEL*mouse_sensitivity;

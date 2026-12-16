@@ -628,3 +628,51 @@ bool WantsTextInput(bool box_focused) {
 }
 
 } // namespace BbYtOverlay
+
+// Yharnam Together's runtime_pad.c, the co-op's part of its sample(): the same calls in the same
+// order, the buttons in the PS4's bits.
+extern "C" void bbgpu_coop_pad(int captured, uint32_t* buttons, uint8_t* sticks, uint8_t* l2, uint8_t* r2) {
+    if (!BbYtOverlay::Enabled()) {
+        return;
+    }
+    constexpr uint32_t Options = 0x8, Circle = 0x2000;
+    uint32_t autoplay_buttons = 0;
+    uint8_t autoplay_sticks[4] = {128, 128, 128, 128};
+    if (captured) {
+        bbcoop_autoplay_pad(&autoplay_buttons, autoplay_sticks); // the rig's steps go on, outside the game
+        if (bbcoop_cutscene_skip()) {
+            *buttons = Options; // a cutscene under the team's loading screen skips by itself
+        }
+        if (bbcoop_team_menu_back()) {
+            *buttons |= Circle; // the team menu closed as the loading screen came: the game's page too
+        }
+        return;
+    }
+    if (bbcoop_autoplay_pad(&autoplay_buttons, autoplay_sticks)) {
+        *buttons |= autoplay_buttons;
+        for (int i = 0; i < 4; i += 2) {
+            if (autoplay_sticks[i] != 128 || autoplay_sticks[i + 1] != 128) {
+                sticks[i] = autoplay_sticks[i];
+                sticks[i + 1] = autoplay_sticks[i + 1];
+            }
+        }
+    }
+    bbcoop_party_death_pad(buttons, sticks, l2, r2);
+    bbcoop_free_camera_pad(buttons, sticks, l2, r2);
+    const int vote = bbcoop_cutscene_vote_pad((*buttons & Options) != 0);
+    if (vote == 1) {
+        *buttons &= ~Options;
+    } else if (vote == 2) {
+        *buttons |= Options;
+    }
+    if (bbcoop_cutscene_skip()) {
+        *buttons |= Options;
+    }
+    if (bbcoop_team_menu_back()) {
+        *buttons |= Circle;
+    }
+}
+
+extern "C" int bbgpu_coop_camera_mouse(float dx, float dy) {
+    return BbYtOverlay::Enabled() && bbcoop_camera_mouse(dx, dy) != 0;
+}

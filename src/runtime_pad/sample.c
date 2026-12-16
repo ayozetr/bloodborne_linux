@@ -378,6 +378,13 @@ static uint32_t hold_after_capture;
  * (runtime_atlas_release.h, the same as hold_after_capture for the menu). bbport (Linux fork): the
  * pad as sample() below reads it (scripted input, the tap test, the injected mouse, the game
  * modules' filter), with the routing between the read and the game. */
+/* Yharnam Together's co-op (bbgpu_coop_pad; nothing without it): party death, its free camera and
+ * the party's cutscene vote change the pad the game reads; `captured`: the overlay holds it. */
+static void coop_pad(PadData *d, int captured) {
+    uint8_t sticks[4]={d->left_x,d->left_y,d->right_x,d->right_y};
+    bbgpu_coop_pad(captured,&d->buttons,sticks,&d->l2,&d->r2);
+    if (!captured) { d->left_x=sticks[0]; d->left_y=sticks[1]; d->right_x=sticks[2]; d->right_y=sticks[3]; }
+}
 static BbAtlasRelease atlas_release;
 static void sample_atlas(PadData *d) {
     sample_host(d);
@@ -398,6 +405,7 @@ static void sample_atlas(PadData *d) {
     if (capture_before || bbgpu_overlay_captures_input()) {
         bb_atlas_remember(&atlas_release,raw_buttons,sampled_axes,sampled_triggers);
         d->buttons=0; d->left_x=d->left_y=d->right_x=d->right_y=128; d->l2=d->r2=0; d->touch_count=0;
+        coop_pad(d,1);
         return;
     }
     bb_atlas_release_filter(&atlas_release,raw_buttons,&d->buttons,sampled_axes,sampled_triggers);
@@ -405,6 +413,7 @@ static void sample_atlas(PadData *d) {
     d->l2=sampled_triggers[0]; d->r2=sampled_triggers[1];
     if (injected.mouse[0]!=0 || injected.mouse[1]!=0)
         apply_mouse_look(d,injected.mouse[0],injected.mouse[1],d->timestamp,1);
+    coop_pad(d,0);
     /* Game modules (a menu pointer's presses). */
     const uint8_t sticks[4]={d->left_x,d->left_y,d->right_x,d->right_y};
     bbgpu_filter_pad(&d->buttons,sticks);
@@ -414,7 +423,7 @@ static void sample_atlas(PadData *d) {
 static void sample(PadData *d) {
     if (atlas_on()) { sample_atlas(d); return; }
     sample_host(d);
-    if (bbgpu_overlay_captures_input()) { hold_after_capture=UINT32_MAX; return; }
+    if (bbgpu_overlay_captures_input()) { hold_after_capture=UINT32_MAX; coop_pad(d,1); return; }
     record_sample(d);
     read_inject();
     replay_sample(d);
@@ -436,6 +445,7 @@ static void sample(PadData *d) {
     if (tap_ms>0 && d->timestamp>=tap_start && (d->timestamp-tap_start)%1200000<(uint64_t)tap_ms*1000) d->right_x=255;
     if (injected.mouse[0]!=0 || injected.mouse[1]!=0)
         apply_mouse_look(d,injected.mouse[0],injected.mouse[1],d->timestamp,1);
+    coop_pad(d,0);
     /* Game modules (a menu pointer's presses). */
     const uint8_t sticks[4]={d->left_x,d->left_y,d->right_x,d->right_y};
     bbgpu_filter_pad(&d->buttons,sticks);

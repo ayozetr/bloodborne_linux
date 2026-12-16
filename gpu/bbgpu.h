@@ -73,6 +73,14 @@ int bbgpu_pointer_wanted(void);
 typedef void (*BbGpuPadFilter)(uint32_t *buttons, const uint8_t *sticks);
 void bbgpu_add_pad_filter(BbGpuPadFilter filter);
 void bbgpu_filter_pad(uint32_t *buttons, const uint8_t *sticks);
+/* Yharnam Together's co-op (docs/YT-COOP.md; nothing without it): the pad the game reads, as its
+ * runtime_pad.c hands it to the co-op. `captured`: the overlay holds the input (the game gets
+ * neutral input, but a cutscene under the team's loading screen still skips and the game's page
+ * under a closed team screen still goes back). Else party death (a downed player keeps only the
+ * menu and the camera), the free camera's pad, the party's cutscene vote, in that order. */
+void bbgpu_coop_pad(int captured, uint32_t *buttons, uint8_t *sticks, uint8_t *l2, uint8_t *r2);
+/* The mouse's motion while a co-op camera drives the view: 1 when it took it. */
+int bbgpu_coop_camera_mouse(float dx, float dy);
 /* The shown frame's width / height (the display buffer's; the window letterboxes it). */
 float bbgpu_frame_aspect(void);
 /* A line of text over the game, near the bottom, until called with NULL (any thread). */
