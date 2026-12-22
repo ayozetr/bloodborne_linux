@@ -453,6 +453,9 @@ void Install(RangeCallback on_gpu_range_allocated, RangeCallback on_range_freed,
                     InstallFxInitClear() ? "on" : "off (BB_FX_INIT_CLEAR=0 or unmatched code)");
         std::printf("Guest hooks: blur-kernel sample count clamp %s\n",
                     InstallKernelSampleClamp() ? "on" : "not installed");
+        std::printf("Guest hooks: GParam integer blends keep equal values: %d of 9 "
+                    "(BB_GPARAM_BLEND_FIX=0: the game's)\n",
+                    InstallGParamBlendFix());
         std::printf("Guest hooks: game effects switched live %s\n",
                     InstallHotEffects() ? "on (no restart)" : "off (startup patches)");
         if (InstallFreeCameraProbe()) {

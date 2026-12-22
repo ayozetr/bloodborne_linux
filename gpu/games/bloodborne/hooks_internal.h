@@ -168,6 +168,7 @@ inline std::atomic<bool> look_installed{false};
 // Defined in the hooks_*.cpp files; Install (hooks.cpp) calls them.
 bool InstallHotEffects();
 bool InstallKernelSampleClamp();
+int InstallGParamBlendFix();
 bool InstallFxInitClear();
 bool InstallJobAllocationProbe();
 bool InstallResourceCacheSize();

@@ -376,6 +376,12 @@ add_executable(layer-mirror-policy-test EXCLUDE_FROM_ALL ../tests/test_layer_mir
 target_compile_options(layer-mirror-policy-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 target_include_directories(layer-mirror-policy-test PRIVATE .)
 
+# The GParam integer blends with equal values kept (gpu/games/bloodborne/gparam_blend.h). Pure,
+# no Vulkan device.
+add_executable(gparam-blend-test EXCLUDE_FROM_ALL ../tests/test_gparam_blend.cpp)
+target_compile_options(gparam-blend-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+target_include_directories(gparam-blend-test PRIVATE .)
+
 # Whether one image's levels and layers hold another's (gpu/textures/types.h). Pure, no Vulkan
 # device.
 add_executable(subresource-extent-test EXCLUDE_FROM_ALL ../tests/test_subresource_extent.cpp)
