@@ -15,6 +15,8 @@ void runtime_restart(void) { abort(); }
 #include <pthread.h>
 #include <stdatomic.h>
 #include <time.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 typedef int (ABI *Register)(GuestCallback);
 typedef int (ABI *RegisterCxa)(void (ABI *)(void *), void *, void *);
@@ -425,6 +427,51 @@ static void orbis_fpu(void) {
     assert(tiny*1.0f==0.0f);
     __asm__ volatile("ldmxcsr %0" : : "m"(before));
 }
+/* The game clears the sound flag (0x204E of SPRJ0005/userdata0010) each time it saves: set again
+ * when the save is mounted, before the game reads it, and when it is unmounted. */
+typedef struct { char data[32]; } SaveDirName;
+typedef struct { int32_t user; int32_t pad; const SaveDirName *dir; uint64_t blocks; uint32_t mode;
+                 uint8_t reserved[32]; int32_t pad2; } SaveMount2;
+typedef struct { char data[16]; uint64_t required_blocks; uint32_t unused, status; uint8_t reserved[28];
+                 int32_t pad; } SaveMountResult;
+typedef int32_t (ABI *SaveInit)(const void *);
+typedef int32_t (ABI *SaveMount)(const SaveMount2 *, SaveMountResult *);
+typedef int32_t (ABI *SaveUmount)(const char *);
+static int sound_flag(const char *path) {
+    FILE *f=fopen(path,"rb"); assert(f);
+    assert(!fseek(f,0x204E,SEEK_SET));
+    const int value=fgetc(f); fclose(f); return value;
+}
+static void sound_flag_clear(const char *path) {
+    FILE *f=fopen(path,"r+b"); assert(f);
+    assert(!fseek(f,0x204E,SEEK_SET)); fputc(0,f); fclose(f);
+}
+static void savedata_sound_flag(void) {
+    char root[]="/tmp/bb-sound-flag-XXXXXX";
+    assert(mkdtemp(root));
+    runtime_file_configure(root,root);
+    unsetenv("BB_SOUND_HACK");
+    runtime_savedata_configure("CUSA00900");
+    char dir[256], file[300];
+    snprintf(dir,sizeof(dir),"%s/savedata",root); mkdir(dir,0755);
+    snprintf(dir,sizeof(dir),"%s/savedata/1",root); mkdir(dir,0755);
+    snprintf(dir,sizeof(dir),"%s/savedata/1/CUSA00900",root); mkdir(dir,0755);
+    snprintf(dir,sizeof(dir),"%s/savedata/1/CUSA00900/SPRJ0005",root); mkdir(dir,0755);
+    snprintf(file,sizeof(file),"%s/userdata0010",dir);
+    FILE *f=fopen(file,"wb"); assert(f);
+    static const char zeros[0x2100];
+    assert(fwrite(zeros,1,sizeof(zeros),f)==sizeof(zeros)); fclose(f);
+    assert(GET(SaveInit,"TywrFKCoLGY#q#q")(NULL)==0);
+    const SaveDirName name={"SPRJ0005"};
+    const SaveMount2 mount={.user=1,.dir=&name,.mode=1};
+    SaveMountResult result;
+    assert(GET(SaveMount,"0z45PIH+SNI#q#q")(&mount,&result)==0);
+    assert(sound_flag(file)==1);          /* set before the game reads it */
+    sound_flag_clear(file);               /* the game saving */
+    assert(GET(SaveUmount,"BMR4F-Uek3E#q#q")(result.data)==0);
+    assert(sound_flag(file)==1);          /* set again */
+    unlink(file); /* the rest of the folder under /tmp is left */
+}
 /* BBSC reads the saves' title id to find the save folder before the game has written one. */
 static void savedata_title(void) {
     setenv("BB_SOUND_HACK","0",1);  /* no save touched */
@@ -461,7 +508,7 @@ int main(int argc,char **argv) {
     if (argc>1 && !strcmp(argv[1],"--rwlock-concurrency")) { rw_concurrency(); return 0; }
     if (argc>1 && !strcmp(argv[1],"--rwlock-timeouts")) { rw_timeouts(); return 0; }
     libc_support(); posix_mutexes(); wall_time(); exit_handlers(); guards(); mutexes(); direct_memory(); write_traps(); memory_primitives();
-    rw_lifecycle(); rw_concurrency(); rw_timeouts(); orbis_fpu(); savedata_title();
-    puts("PASS: callback lifecycle, guard ABI, mutex errors, shared direct memory, memory primitives, resolver scope, the PS4's floating-point state, the saves' title id");
+    rw_lifecycle(); rw_concurrency(); rw_timeouts(); orbis_fpu(); savedata_sound_flag(); savedata_title();
+    puts("PASS: callback lifecycle, guard ABI, mutex errors, shared direct memory, memory primitives, resolver scope, the PS4's floating-point state, the sound flag kept in the saves, the saves' title id");
     return 0;
 }

@@ -74,29 +74,45 @@ static size_t mounts_done, memory_writes;
 /* Bloodborne "sound hack" (rainvmaker, from the Diegolix29 shadPS4 fork): the game data
  * save carries a flag at 0x204E of userdata0010; with it clear, parts of the game's audio
  * (e.g. the player's weapon sounds) never play. It is set before the game reads the save.
- * BB_SOUND_HACK=0 leaves saves untouched. */
-static void bloodborne_sound_hack(void) {
+ * BB_SOUND_HACK=0 leaves saves untouched.
+ * bbport (Linux fork): the game clears it again each time it saves (a save the game wrote reads
+ * 0 there), so after going back to the title and loading in the same run the sound was gone. It
+ * is set at start, and again each time SPRJ0005 is mounted (before the game reads it) and
+ * unmounted (found by lapothecary/bloodborne-pc-vulkan, ada91351). */
+static int sound_hack_title(void) {
     static const char *const ids[]={"CUSA00207","CUSA00208","CUSA00299","CUSA00900","CUSA01363","CUSA03014","CUSA03023","CUSA03173","CUSA03179"};
-    if (bb_env_off("BB_SOUND_HACK")) return;
-    int bloodborne=0;
-    for (size_t i=0;i<sizeof(ids)/sizeof(*ids);++i) if (!strcmp(title_id,ids[i])) bloodborne=1;
-    if (!bloodborne) return;
+    if (bb_env_off("BB_SOUND_HACK")) return 0;
+    for (size_t i=0;i<sizeof(ids)/sizeof(*ids);++i) if (!strcmp(title_id,ids[i])) return 1;
+    return 0;
+}
+/* `save`: a SPRJ0005 folder; its userdata0010 gets the flag if it is there and clear. */
+static void sound_flag_set(const char *save) {
+    char path[1200];
+    snprintf(path,sizeof(path),"%s/userdata0010",save);
+    FILE *f=fopen(path,"r+b");
+    if (!f) return;
+    int old=fseek(f,0x204E,SEEK_SET) ? EOF : fgetc(f);
+    if (old!=EOF && old!=1 && !fseek(f,0x204E,SEEK_SET)) {
+        fputc(1,f);
+        printf("Runtime: Bloodborne sound flag set in %s (was %d)\n",path,old);
+    }
+    fclose(f);
+}
+static int sound_save_dir(const char *host) {
+    const char *name=strrchr(host,'/');
+    return name && !strcmp(name+1,"SPRJ0005") && sound_hack_title();
+}
+static void bloodborne_sound_hack(void) {
+    if (!sound_hack_title()) return;
     char users[700];
     snprintf(users,sizeof(users),"%s/savedata",runtime_file_user_dir());
     DIR *dir=opendir(users);
     if (!dir) return;
     for (struct dirent *e; (e=readdir(dir));) {
         if (e->d_name[0]=='.') continue;
-        char path[1100];
-        snprintf(path,sizeof(path),"%s/%s/%s/SPRJ0005/userdata0010",users,e->d_name,title_id);
-        FILE *f=fopen(path,"r+b");
-        if (!f) continue;
-        int old=fseek(f,0x204E,SEEK_SET) ? EOF : fgetc(f);
-        if (old!=EOF && old!=1 && !fseek(f,0x204E,SEEK_SET)) {
-            fputc(1,f);
-            printf("Runtime: Bloodborne sound flag set in %s (was %d)\n",path,old);
-        }
-        fclose(f);
+        char save[1100];
+        snprintf(save,sizeof(save),"%s/%s/%s/SPRJ0005",users,e->d_name,title_id);
+        sound_flag_set(save);
     }
     closedir(dir);
 }
@@ -191,6 +207,8 @@ static int32_t mount(int32_t user, const char *title, const DirName *dir, uint32
     }
     ++mounts_done;
     pthread_mutex_unlock(&lock);
+    /* Mounted for this call only (another mount of it was refused above): before the game reads. */
+    if (exists && sound_save_dir(host)) sound_flag_set(host);
     printf("Runtime: save data '%s' mounted at %s (%s%s)\n",dir->data,result->point.data,
            exists ? "existing" : "created",(mode & MODE_RDONLY) ? ", read-only" : "");
     return 0;
@@ -212,7 +230,12 @@ static ABI int32_t save_umount(const MountPoint *point) {
     if (!initialized) return ERR_NOT_INITIALIZED;
     pthread_mutex_lock(&lock);
     int slot=slot_of(point);
-    if (slot>=0) { runtime_file_unmount(point->data); slots[slot].used=0; }
+    if (slot>=0) {
+        runtime_file_unmount(point->data);
+        /* Before the slot is free: a mount of it now waits for the lock. */
+        if (sound_save_dir(slots[slot].host)) sound_flag_set(slots[slot].host);
+        slots[slot].used=0;
+    }
     pthread_mutex_unlock(&lock);
     if (slot>=0) runtime_quit_on_save_done();
     return slot>=0 ? 0 : ERR_NOT_FOUND;
