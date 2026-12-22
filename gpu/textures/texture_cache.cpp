@@ -414,6 +414,16 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& info
             }
             return {merged_id, -1, -1};
         }
+        // bbport (Linux fork): the same image, larger only by the memory it spans (a color
+        // buffer's slice size against a T#'s): the old one, its layout kept, over the larger
+        // range. It came down to the abort below (found by lapothecary/bloodborne-pc-vulkan,
+        // dbd3eaa1).
+        if (info.type == old.type && info.size == old.size && info.pitch == old.pitch &&
+            info.pixel_format == old.pixel_format && old.resources.Covers(info.resources)) {
+            ImageInfo larger = old;
+            larger.guest_size = info.guest_size;
+            return {ExpandImage(larger, cache_id), -1, -1};
+        }
         LOG_ERROR(Render_Vulkan,
                   "Unresolvable image overlap at {:#x}: cached {}x{}x{} {} type {} pitch {} "
                   "L{} x{} S{} tile {} bits {} block {} size {:#x} pow2 {} alt {} (unused {} "
@@ -429,7 +439,12 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& info
                   info.num_samples, u32(info.tile_mode), info.num_bits, bool(info.props.is_block),
                   info.guest_size, bool(info.props.is_pow2), info.alt_tile, u32(binding),
                   merged_id.index);
-        UNREACHABLE_MSG("unresolvable image overlap at the same address");
+        // bbport (Linux fork): logged, not the end of the game: a new image beside it, as when
+        // the tiling differs above.
+        if (stale) {
+            FreeImage(cache_id);
+        }
+        return {merged_id, -1, -1};
     }
 
     if (info.guest_address > old.guest_address) {
