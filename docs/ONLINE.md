@@ -82,9 +82,11 @@ marks much of it as untested.
      **Game server** of the Online tab.
    - **The Hunter's Dream** has no BBSC: the normal game's co-op, with bbhost's players.
 
-   With BBSC and BBSC's game server, two players who cannot reach each other directly (CGNAT,
-   strict routers, two games on one PC) are connected through that server's UDP relay (port
-   3478); `SHADPS4_P2P_RELAY=0` turns it off.
+   With BBSC and BBSC's game server, the players are connected through that server's UDP relay
+   (port 3478), as BBSC does, so that two players who cannot reach each other directly (CGNAT,
+   strict routers, two games on one PC) connect too. `SHADPS4_P2P_RELAY=auto` tries each player
+   directly first and takes the relay only for one that sends nothing back in 2 s;
+   `SHADPS4_P2P_RELAY=0` turns the relay off.
 
 BBSC gives every character its own items, which cost no Insight: the **Hunt Bell** (call other
 players), the **Kin Bell** (join another player), the **Bloodlust Bell** (invade), the **Duel Bell**

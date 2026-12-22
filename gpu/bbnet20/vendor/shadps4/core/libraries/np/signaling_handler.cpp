@@ -122,7 +122,11 @@ void ProcessSignalingPacket(const void* data, u32 len, u32 from_addr, u16 from_p
     const auto* buf = static_cast<const u8*>(data);
     const auto nbytes = static_cast<size_t>(len);
 
-    if (nbytes == sizeof(NpSignaling::StunEcho)) {
+    // bbport (Linux fork, #71): the server's echo is the only packet here without the signaling
+    // magic. A host's progress with no flags on ("SHAD" 0x26 0x00) is 6 bytes too, and taken as
+    // an echo it made "SHAD" (83.72.65.68) port 9728 the guest's own address, which its
+    // signaling and the relay then gave out.
+    if (nbytes == sizeof(NpSignaling::StunEcho) && !HasSignalingMagic(buf, nbytes)) {
         NpSignaling::StunEcho echo{};
         std::memcpy(&echo, buf, sizeof(echo));
         HandleStunEcho(echo);
