@@ -376,6 +376,12 @@ add_executable(layer-mirror-policy-test EXCLUDE_FROM_ALL ../tests/test_layer_mir
 target_compile_options(layer-mirror-policy-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 target_include_directories(layer-mirror-policy-test PRIVATE .)
 
+# Whether one image's levels and layers hold another's (gpu/textures/types.h). Pure, no Vulkan
+# device.
+add_executable(subresource-extent-test EXCLUDE_FROM_ALL ../tests/test_subresource_extent.cpp)
+target_compile_options(subresource-extent-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+target_include_directories(subresource-extent-test PRIVATE .)
+
 add_executable(scene-resolution-test EXCLUDE_FROM_ALL ../tests/test_scene_resolution.cpp ../tests/test_gpu_runtime_stubs.cpp)
 target_include_directories(scene-resolution-test PRIVATE . shim ${SHADER_INCLUDE} third_party/gcn/include)
 # The test's Vulkan-Hpp inline methods have a different set of platform extensions

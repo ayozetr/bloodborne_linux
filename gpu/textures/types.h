@@ -41,6 +41,17 @@ struct SubresourceExtent {
     u32 levels = 1;
     u32 layers = 1;
 
+    // bbport (Linux fork): the comparison below is lexicographic, (5 levels, 1 layer) above (1, 6),
+    // so it cannot tell whether one extent holds another; these do it per component.
+    [[nodiscard]] constexpr bool Covers(const SubresourceExtent& other) const noexcept {
+        return levels >= other.levels && layers >= other.layers;
+    }
+    [[nodiscard]] static constexpr SubresourceExtent Union(const SubresourceExtent& a,
+                                                           const SubresourceExtent& b) noexcept {
+        return {a.levels > b.levels ? a.levels : b.levels,
+                a.layers > b.layers ? a.layers : b.layers};
+    }
+
     auto operator<=>(const SubresourceExtent&) const = default;
 };
 

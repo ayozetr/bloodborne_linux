@@ -250,7 +250,7 @@ ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_fmt) {
         const Image& resolved = slot_images[image_id];
         if (exact_fmt && info.pixel_format != resolved.guest_info.pixel_format) {
             image_id = {}; // the very format is needed
-        } else if (resolved.guest_info.resources < info.resources) {
+        } else if (!resolved.guest_info.resources.Covers(info.resources)) {
             // bbport (Linux fork): which images, and whether the dropped one held what the GPU
             // drew (then lost: the new image is read from guest memory). Issue #25: a texture
             // garbled until the game was restarted.
@@ -315,7 +315,7 @@ ImageId TextureCache::ResolveDepthOverlap(const ImageInfo& requested, BindingTyp
         return {};
     }
     // Recreated with the other aspect or more subresources; else the view handles it.
-    bool recreate = cached.info.resources < requested.resources;
+    bool recreate = !cached.info.resources.Covers(requested.resources);
     switch (binding) {
     case BindingType::Texture:
         // A depth texture where the cache holds a color image of the same bits.
@@ -343,7 +343,7 @@ ImageId TextureCache::ResolveDepthOverlap(const ImageInfo& requested, BindingTyp
     }
 
     ImageInfo info = requested;
-    info.resources = std::max(requested.resources, cached.info.resources);
+    info.resources = SubresourceExtent::Union(requested.resources, cached.info.resources);
     info.UpdateSize();
     const ImageId new_id = InsertImage(info);
     Image& image = slot_images[new_id];
@@ -394,9 +394,18 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& info
                 IsVulkanFormatCompatible(slot_images[result].info.pixel_format, info.pixel_format);
             return {fits ? result : ImageId{}, -1, -1};
         }
-        // More levels or layers: expanded.
-        if (info.type == old.type && info.resources > old.resources) {
-            return {ExpandImage(info, cache_id), -1, -1};
+        // More levels or layers: expanded. With more of one and fewer of the other (compared
+        // lexicographically, 5 levels and 1 layer counted as more than 1 level and 6 layers) the
+        // two are different images at one address: an image of its own, as when the tiling
+        // differs (a union of both would lay out guest memory as neither does).
+        if (info.type == old.type && !old.resources.Covers(info.resources)) {
+            if (info.resources.Covers(old.resources)) {
+                return {ExpandImage(info, cache_id), -1, -1};
+            }
+            if (stale) {
+                FreeImage(cache_id);
+            }
+            return {merged_id, -1, -1};
         }
         // Larger only by its tiling: the address reused for another image.
         if (info.tile_mode != old.tile_mode) {
