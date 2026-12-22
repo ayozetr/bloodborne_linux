@@ -218,7 +218,12 @@ struct ImageResource {
             return 1;
         }
         const ::Gcn::Image tsharp = GetSharp(info);
-        return tsharp.last_level - tsharp.base_level + 1;
+        // bbport (Linux fork): a T# with its last level below its base one (garbage) wrapped
+        // around to some 4 billion bindings (the layout, the shader's array, then BindTextures
+        // filling a 64-entry static_vector: boost's bad_alloc). One then; BindTextures counts the
+        // same way (found by lapothecary/bloodborne-pc-vulkan, 4aad4ea6).
+        return tsharp.last_level >= tsharp.base_level ? u32(tsharp.last_level - tsharp.base_level + 1)
+                                                      : 1u;
     }
 };
 using ImageResourceList = boost::container::static_vector<ImageResource, NUM_IMAGES>;

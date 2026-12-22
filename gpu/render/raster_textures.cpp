@@ -40,7 +40,13 @@ Rasterizer::ImageDescCacheEntry& Rasterizer::CachedImageDescEntry(const Gcn::Ima
             slot = slot == &set[0] ? &set[1] : &set[0];
         }
         if (slot->pinned == bind_epoch) {
-            slot = &image_desc_overflow.emplace_back();
+            // bbport (Linux fork): emptied when BindTextures starts its loop, which pins at most
+            // one entry per image; the calls outside it (the helper check, VBAO) see the pins
+            // of the last loop and added here draw after draw until the list was full (a
+            // static_vector: boost's bad_alloc). Full, its last entry, done with, is taken again.
+            slot = image_desc_overflow.size() < image_desc_overflow.capacity()
+                       ? &image_desc_overflow.emplace_back()
+                       : &image_desc_overflow.back();
         }
     }
     slot->last_use = ++desc_use_counter;
@@ -205,8 +211,11 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
 
         const Shader::MipStorageFallbackMode mip_fallback_mode = image_desc.mip_fallback_mode;
         // Same as image_desc.NumBindings(stage), without fetching the T# again.
+        // As the layout and the shader count them (ImageResource::NumBindings): one for a T# with
+        // its last level below its base one, which wrapped around to some 4 billion here.
         const u32 num_bindings =
-            mip_fallback_mode == Shader::MipStorageFallbackMode::DynamicIndex
+            mip_fallback_mode == Shader::MipStorageFallbackMode::DynamicIndex &&
+                    tsharp.last_level >= tsharp.base_level
                 ? static_cast<u32>(tsharp.last_level - tsharp.base_level + 1)
                 : 1u;
         const bool proxy_candidate = sample_proxies && num_bindings == 1 &&
