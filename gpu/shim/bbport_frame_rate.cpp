@@ -73,6 +73,10 @@ struct alignas(64) Live {
     float cloth = 1.0f;               ///< cloth constraints' stiffness
     float model_turn = 0.0f;          ///< the model preview's turn per 30 FPS frame (radians per stick unit)
     float effects_dt = Frame30;       ///< particles: complete 1/60 s steps only
+    float growth12 = 1.2f;            ///< 1.2 per 30 FPS frame
+    float decay065 = 0.65f;           ///< 0.65 per 30 FPS frame
+    float frames = 1.0f;              ///< the frame's length in 30 FPS frames
+    float decay06 = 0.6f;             ///< 0.6 per 30 FPS frame
 };
 Live* live = nullptr;
 float model_turn_base = 0.0f;         ///< the game's own model_turn (its constant, read at start)
@@ -140,6 +144,10 @@ void PS4_SYSV_ABI FrameStep(u64 pacer) {
     live->step_down = -0.1f * frames;
     live->step_up = 0.1f * frames;
     live->decay08 = std::pow(0.8f, frames);
+    live->growth12 = std::pow(1.2f, frames);
+    live->decay065 = std::pow(0.65f, frames);
+    live->frames = frames;
+    live->decay06 = std::pow(0.6f, frames);
     live->model_turn = model_turn_base * frames;
     // The cloth setups' range checks of Stiffness, Rigid Factor and Allowed Compression (0x80d800
     // only warns) and a few uses of 1.0 next to them: the game's 1.0. The cloth follows the frame
@@ -245,6 +253,14 @@ constexpr Redirect Redirects[] = {
     // Damping per frame:
     {0x1a4abca, 0x490b5b0, LIVE(decay95)}, // a character's motion (0x1a4a730, x0.95 a frame)
     {0x1514c4d, 0x4926334, LIVE(decay08)}, // the run's wall check (x0.8 a frame while blocked)
+    // bbport (Linux fork; found by lapothecary/bloodborne-pc-vulkan, 793ffd7d: kerbs twitching
+    // above 90 FPS), each read checked in 01.09's code:
+    {0x1514c77, 0x4926338, LIVE(growth12)}, // the same factor back up, x1.2 a frame (up to 1)
+    {0x1a46bd6, 0x5128374, LIVE(decay065)}, // a slide's velocity (+0x10, 4 floats) x0.65 a frame
+    {0x1a46c52, 0x5128370, LIVE(frames)},   // the slope's pull added to it, 1.0 a frame
+    {0x1515182, 0x5127b28, LIVE(step_up)},  // foot IK: the pelvis offset (+0x260) += 0.1 x the
+                                            // lowest foot a frame
+    {0x1515195, 0x5127b2c, LIVE(decay06)},  // and x0.6 a frame back without a foot down
     // Cloth constraints' stiffness:
     {0x47c6dc, 0x47693f0, LIVE(cloth)},
     {0x7e45be, 0x47b63e4, LIVE(cloth)},
