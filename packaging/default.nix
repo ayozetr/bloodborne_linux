@@ -206,8 +206,8 @@ pkgs.stdenv.mkDerivation {
     fi
     # A menu entry and an icon (#132, #133, #287): nix-appimage puts them at the AppImage's root
     # (.desktop, .DirIcon) for AppImage managers (Gear Lever, AppManager). The icon is the port's
-    # own, not the game's art.
-    install -Dm644 ${./bbport.png} $out/share/icons/hicolor/256x256/apps/bbport.png
+    # own, not the game's art: the AppImage's (launcher/bloodborne.png, 256x256).
+    install -Dm644 ${../launcher/bloodborne.png} $out/share/icons/hicolor/256x256/apps/bbport.png
     mkdir -p $out/share/applications
     cat > $out/share/applications/bbport.desktop <<'DESKTOP'
     [Desktop Entry]
