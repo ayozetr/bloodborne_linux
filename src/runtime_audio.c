@@ -179,6 +179,19 @@ static void audio_levels(void) {
     if (SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,NULL) && spec.channels>=1 && spec.channels<=8)
         device_channels=spec.channels;
     else device_channels=-1;
+    /* BB_AUDIO_CHANNELS=N (1-8): the game's mix folded to N channels whatever the device says
+     * (fold8). A TV or receiver over HDMI that announces 7.1 and plays only its front pair loses
+     * the centre channel, the dialogue; with 2 it is folded into the front pair (from
+     * Jgamrot/yharnam-pc's Speakers setting). */
+    const char *forced=bb_env("BB_AUDIO_CHANNELS");
+    if (forced && forced[0]) {
+        char *end=NULL; const long n=strtol(forced,&end,10);
+        if (end!=forced && !*end && n>=1 && n<=8) {
+            printf("Runtime: audio folded to %ld ch (BB_AUDIO_CHANNELS; the device has %d)\n",n,
+                   device_channels>0 ? device_channels : 0);
+            device_channels=(int)n;
+        }
+    }
     printf("Runtime: audio device %d ch, gain %.2f\n", device_channels>0 ? device_channels : 0, master_gain);
 }
 

@@ -183,6 +183,7 @@ Defaults to change on a machine where they misbehave, workarounds, and switches 
 | `BB_ASYNC_PIPELINE_THREADS` | =N: threads compiling pipelines in the background |
 | `BB_ASYNC_SUBMIT` | =0: the presenter submits the frame itself instead of a submit thread |
 | `BB_AUDIO` | =none: no audio device (headless runs) |
+| `BB_AUDIO_CHANNELS` | =N (1-8): the game's mix folded to N channels whatever the device says (2: a TV that announces 7.1 but plays only its front pair) |
 | `BB_AUDIO_GAIN` | =N (0-8, default 1): the game's sound level on top of the fold to the device's channels |
 | `BB_AUTO_NOHIZ` | =0 (run.sh): no automatic RADV_DEBUG=nohiz on the GPUs that need it |
 | `BB_AVPLAYER_ASYNC_READY` | =1: movie StateReady on the controller thread, as before (crashed at 200+ FPS) |
