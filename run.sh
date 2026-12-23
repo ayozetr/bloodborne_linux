@@ -98,6 +98,11 @@ ui_mods=$("$PYTHON" scripts/fov.py "$game" --out "$out/fov" --config "$BB_CONFIG
 # names from BBSC while it runs; with Seamless co-op off (or The Hunter's Dream, which has no BBSC)
 # this layer names them in the game's item texts, in slots the game leaves empty, so a save made
 # with BBSC shows them by name (scripts/bbsc_kit_texts.py). Optional, like the others.
+# Yharnam Together's co-op (docs/YT-COOP.md): BB_NET_BACKEND=yt, its own module, event files and
+# party HUD. SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 alone is the shadNet module's WebAPI summons on an
+# own server (online.py), which must not load any of YT's. BBSC patches the same bells: not with it.
+yt_coop=0; [[ ${BB_ONLINE:-0} == 1 && ${BB_NET_BACKEND:-} == yt ]] && yt_coop=1
+if (( yt_coop )); then export SHADPS4_BLOODBORNE_SEAMLESS_COOP=1; unset BB_BBSC; fi
 bbsc_on=0; [[ ${BB_BBSC:-0} == 1 && ${BB_ONLINE:-0} == 1 && ${BB_NET_BACKEND:-} != thd ]] && bbsc_on=1
 kit_layer=$("$PYTHON" scripts/bbsc_kit_texts.py "$game" --out "$out/bbsc-kit" --bbsc "$bbsc_on") || kit_layer=
 if [[ -n $kit_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$kit_layer; fi
@@ -110,11 +115,11 @@ if [[ -n $gestures_layer ]]; then ui_mods=${ui_mods:+$ui_mods:}$gestures_layer; 
 # guest), made from this game's own once (scripts/yt_coop_events.py, docs/YT-COOP.md), a layer
 # under the mods. Optional: without it the game keeps its own events.
 coop_events=$("$PYTHON" scripts/yt_coop_events.py "$game" --out "$out/yt-events" \
-    --on "${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0}") || coop_events=
+    --on "$yt_coop") || coop_events=
 if [[ -n $coop_events ]]; then ui_mods=${ui_mods:+$ui_mods:}$coop_events; fi
 # Its party HUD (the party list in the game's own letters, the downed banner, the members' faces)
 # over every layer, unless BB_PARTY_HUD=0 (the overlay draws them then). scripts/mods.py.
-party_hud=0; [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 && ${BB_PARTY_HUD:-1} != 0 ]] && party_hud=1
+party_hud=0; [[ $yt_coop == 1 && ${BB_PARTY_HUD:-1} != 0 ]] && party_hud=1
 game=$("$PYTHON" scripts/mods.py "$game" --out "$out" \
     --mods-dir "${BB_MODS_DIR:-$data/mods}" --config "${BB_MODS_CONFIG:-$data/mods.json}" \
     --enabled "${BB_MODS_ENABLED:-1}" --ui-mods "$ui_mods" --party-hud "$party_hud" \
@@ -333,11 +338,11 @@ if [[ ${BB_ONLINE:-0} == 1 && -f scripts/online.py ]]; then
         unset BB_BBSC
     fi
     if [[ -z ${BB_NET_MODULE:-} ]]; then
-        # Yharnam Together's co-op (SHADPS4_BLOODBORNE_SEAMLESS_COOP=1) is its own module (gpu/bbnetyt).
-        module=libbbnet20.so; [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 ]] && module=libbbnetyt.so
+        # Yharnam Together's co-op (BB_NET_BACKEND=yt) is its own module (gpu/bbnetyt).
+        module=libbbnet20.so; (( yt_coop )) && module=libbbnetyt.so
         if [[ -n ${BB_PREBUILT:-} ]]; then BB_NET_MODULE=$PWD/bin/gpu/$module; else BB_NET_MODULE=$PWD/out/gpu/$module; fi
         export BB_NET_MODULE
-    elif [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 && ${BB_NET_MODULE##*/} == libbbnet20.so &&
+    elif [[ $yt_coop == 1 && ${BB_NET_MODULE##*/} == libbbnet20.so &&
             -f ${BB_NET_MODULE%/*}/libbbnetyt.so ]]; then
         # The packages hand over the shadNet module's path (the AppImage, the Linux folder): the
         # co-op's sits beside it.
@@ -354,7 +359,7 @@ if [[ ${BB_ONLINE:-0} == 1 && -f scripts/online.py ]]; then
     [[ -n ${BB_SHADNET_WEBAPI:-} ]] || export BB_SHADNET_WEBAPI=http://${BB_SHADNET_SERVER%:*}:31315
     # Yharnam Together's co-op (docs/YT-COOP.md): its server is the game's own server too (ss.info
     # and the game's services on 20443, summons on its WebAPI), at the co-op server's address.
-    if [[ ${SHADPS4_BLOODBORNE_SEAMLESS_COOP:-0} == 1 ]]; then
+    if (( yt_coop )); then
         export BB_COMMUNITY_SERVER=${BB_COMMUNITY_SERVER:-http://${BB_SHADNET_SERVER%:*}}
     fi
     # BBSC: its game server on this PC when the server's own does not answer (online.py

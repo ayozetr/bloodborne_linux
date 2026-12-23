@@ -298,6 +298,10 @@ DEFAULTS = {
     "thd_server": "",
     "thd_online_id": "",
     "thd_token": "",
+    # Yharnam Together's co-op (online_server_kind "yt", docs/YT-COOP.md): its server ("host" or
+    # "host:port", tools/yt_server.sh prints it) and the key the players pin.
+    "online_yt_server": "",
+    "online_yt_key": "",
     # Seamless co-op (BBSC): on or off, and the options the player changed ({mod.json id: value}).
     "bbsc": True,
     "gestures_no_motion": False,  # the gestures menu without motion-control icons
@@ -647,6 +651,11 @@ SERVER_KINDS = [
 THD_KIND = ("The Hunter's Dream (с игроками bbhost)", "thd",
             "Кооператив с игроками bbhost через The Hunter's Dream; вход через Discord")
 SERVER_GUIDE_URL = f"{bbport_update.REPOSITORY_URL}/blob/main/docs/SERVER.md"
+# Yharnam Together's seamless co-op: its own module (gpu/bbnetyt) on a server one of the group runs
+# (tools/yt_server.sh), with YT's players on Windows and Linux. Offered when the module is there.
+YT_KIND = ("Yharnam Together", "yt",
+           "Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux")
+YT_GUIDE_URL = f"{bbport_update.REPOSITORY_URL}/blob/main/docs/YT-COOP.md#the-server"
 
 
 def pkg_extractor():
@@ -658,12 +667,14 @@ def pkg_extractor():
     return shutil.which("pkgextract")
 
 
-def online_module():
+def online_module(kind=None):
     """The online module beside the GPU library (gpu/bbnet20, both pools and BBSC; a build without
-    its libraries has none), or BB_NET_MODULE (the AppImage's copy)."""
+    its libraries has none), or BB_NET_MODULE (the AppImage's copy). For Yharnam Together's co-op
+    (kind "yt") its own, libbbnetyt.so, beside that one (run.sh takes it from there)."""
+    name = "libbbnetyt.so" if kind == "yt" else "libbbnet20.so"
     if os.environ.get("BB_NET_MODULE"):
-        return Path(os.environ["BB_NET_MODULE"]).is_file()
-    return (binaries_dir() / "gpu" / "libbbnet20.so").is_file()
+        return (Path(os.environ["BB_NET_MODULE"]).parent / name).is_file()
+    return (binaries_dir() / "gpu" / name).is_file()
 
 
 def atlas_dir():
@@ -769,7 +780,7 @@ def game_environment(s):
         env["BB_TROPHY_KEY"] = s["trophy_key"].strip()
     if s.get("rca_achievements"):
         env["BB_RCA_ACHIEVEMENTS"] = "1"
-    if s.get("online") and online_module():
+    if s.get("online") and online_module(online.server_kind(s)):
         env.update(online.environment(s))
     env.update(atlas_environment(s))
     for item in s["extra_env"].split():
@@ -2909,7 +2920,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.game_group = game
 
         coop = Adw.PreferencesGroup(title=tr("Сервер кооператива (колокола и призывы)"))
-        kinds = SERVER_KINDS + [THD_KIND]
+        kinds = SERVER_KINDS + [THD_KIND] + ([YT_KIND] if online_module("yt") else [])
         kind = online.server_kind(s)
         self.server_kind_row = combo_row(tr("Сервер shadNet"), None, kinds,
                                          kind if kind in (k[1] for k in kinds) else "seamlesshunt")
@@ -2929,6 +2940,18 @@ class LauncherWindow(Adw.ApplicationWindow):
         for row in (self.server_row, self.webapi_row, guide):
             coop.add(row)
         self.own_server_rows = (self.server_row, self.webapi_row, guide)
+        # Yharnam Together: the group's server and the key its host gave (tools/yt_server.sh start).
+        self.yt_server_row = Adw.EntryRow(title=tr("Адрес сервера Yharnam Together (host или host:port)"),
+                                          text=s.get("online_yt_server", ""))
+        self.yt_key_row = Adw.EntryRow(title=tr("Ключ сервера (его даёт владелец сервера)"),
+                                       text=s.get("online_yt_key", ""))
+        yt_guide = Adw.ActionRow(title=tr("Как запустить сервер Yharnam Together"), subtitle=YT_GUIDE_URL,
+                                 activatable=True)
+        yt_guide.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
+        yt_guide.connect("activated", lambda _row: self.open_uri(YT_GUIDE_URL))
+        self.yt_rows = (self.yt_server_row, self.yt_key_row, yt_guide)
+        for row in self.yt_rows:
+            coop.add(row)
 
         # Seamless co-op: BBSC (gpu/bbnet20/bbsc, CLS_AMG) in the game, on Seamless Hunt or an own
         # server with BBSC's game server.
@@ -2994,9 +3017,10 @@ class LauncherWindow(Adw.ApplicationWindow):
             description=tr("Имя учётной записи shadNet, не email: создайте её кнопкой «Создать» "
                            "ниже или спросите владельца сервера. Пароль хранится на этом компьютере "
                            "вместе с настройками лаунчера"))
+        self.account_description = account.get_description()
         self.account_kind = combo_value(self.server_kind_row)
         self.online_accounts = {kind: dict(zip(("npid", "password"), online.account(s, kind)))
-                                for kind in ("public", "own", "seamlesshunt", "thd")}  # "public": kept, unused
+                                for kind in ("public", "own", "seamlesshunt", "thd", "yt")}  # "public": kept, unused
         npid, password = online.account(s, self.account_kind)
         self.npid_row = Adw.EntryRow(title=tr("Online ID (NPID)"), text=npid)
         self.password_row = Adw.PasswordEntryRow(title=tr("Пароль"), text=password)
@@ -3049,7 +3073,8 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.last_login = getattr(self, "last_login", None)
         for row, signal in ((self.online_row, "notify::active"), (self.server_kind_row, "notify::selected"),
                             (self.npid_row, "changed"), (self.password_row, "changed"),
-                            (self.server_row, "changed"), (self.thd_server_row, "changed")):
+                            (self.server_row, "changed"), (self.thd_server_row, "changed"),
+                            (self.yt_server_row, "changed"), (self.yt_key_row, "changed")):
             row.connect(signal, lambda *_: self.show_online_status())
         self.online_page_built = True
         self.show_online_status()
@@ -3075,10 +3100,12 @@ class LauncherWindow(Adw.ApplicationWindow):
         server_address = None if missing else online.addresses(self.online_settings())[0]
         checked = self.last_login if self.last_login and self.last_login[:4] == (
             npid, combo_value(self.server_kind_row), self.password_row.get_text(), server_address) else None
-        if not online_module():
+        if not online_module(combo_value(self.server_kind_row)):
             icon, text = "network-offline-symbolic", tr("Эта сборка без модуля онлайна (libbbnet20.so): игра только офлайн")
         elif not self.online_row.get_active():
             icon, text = "network-offline-symbolic", tr("Игра по сети выключена")
+        elif self.own_server_missing() and combo_value(self.server_kind_row) == "yt":
+            icon, text = "dialog-warning-symbolic", tr("Введите адрес и ключ сервера Yharnam Together")
         elif self.own_server_missing():
             icon, text = "dialog-warning-symbolic", tr("Введите адрес своего сервера или выберите Seamless Hunt")
         elif thd and not (self.thd_id and self.thd_token):
@@ -3096,11 +3123,16 @@ class LauncherWindow(Adw.ApplicationWindow):
                                                      "чтобы войти").format(npid, server)
         self.online_status_icon.set_from_icon_name(icon)
         self.online_status_row.set_subtitle(GLib.markup_escape_text(text))
-        self.test_button.set_sensitive(online_module() and "test" not in self.working and not missing)
+        # Yharnam Together's server speaks its own link (its key, its protocol): the test is shadNet's.
+        self.test_button.set_sensitive(online_module() and "test" not in self.working and not missing
+                                       and combo_value(self.server_kind_row) != "yt")
         self.register_button.set_sensitive("register" not in self.working and not missing)
 
     def own_server_missing(self):
-        return combo_value(self.server_kind_row) == "own" and not self.server_row.get_text().strip()
+        kind = combo_value(self.server_kind_row)
+        if kind == "yt":
+            return not (self.yt_server_row.get_text().strip() and self.yt_key_row.get_text().strip())
+        return kind == "own" and not self.server_row.get_text().strip()
 
     def bbsc_options_changed(self):
         """BBSC's options that differ from their defaults (scripts/bbsc.py)."""
@@ -3135,6 +3167,8 @@ class LauncherWindow(Adw.ApplicationWindow):
             "thd_server": self.thd_server_row.get_text().strip(),
             "thd_online_id": self.thd_id,
             "thd_token": self.thd_token,
+            "online_yt_server": self.yt_server_row.get_text().strip(),
+            "online_yt_key": self.yt_key_row.get_text().strip(),
         }
 
     def kept_accounts(self):
@@ -3161,17 +3195,22 @@ class LauncherWindow(Adw.ApplicationWindow):
         kind = combo_value(self.server_kind_row)
         for row in self.own_server_rows:
             row.set_visible(kind == "own")
+        for row in self.yt_rows:
+            row.set_visible(kind == "yt")
         # Seamless Hunt: its game server comes with the choice, and accounts are made from here.
         # The Hunter's Dream's game server comes with it too: only an own server's is typed.
         self.community_row.set_visible(kind == "own")
         self.tombs_row.set_visible(kind == "seamlesshunt")
         self.game_group.set_visible(kind in ("own", "seamlesshunt"))
-        self.bbsc_group.set_visible(kind != "thd")  # The Hunter's Dream has no BBSC
+        # The Hunter's Dream has no BBSC; Yharnam Together's co-op replaces it (both patch the bells).
+        self.bbsc_group.set_visible(kind not in ("thd", "yt"))
         self.play_group.set_description({
             "seamlesshunt": tr("Seamless Hunt даёт всё: сообщения, пятна крови, призраков, колокола и "
                                "призывы. С игроками на Windows: нужны версия игры 1.09 и тот же сервер"),
             "thd": tr("Всё идёт через The Hunter's Dream: сообщения, пятна крови, призраки и "
                       "кооператив с игроками bbhost"),
+            "yt": tr("Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере "
+                     "вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together"),
         }.get(kind, tr("Сообщения, пятна крови и призраки приходят с игрового сервера ниже; колокола "
                        "и призывы идут через ваш сервер shadNet. Нужны версия игры 1.09 и тот же сервер")))
         # Another server: the last test's results were for the one before.
@@ -3184,6 +3223,11 @@ class LauncherWindow(Adw.ApplicationWindow):
         thd = kind == "thd"
         self.thd_group.set_visible(thd)
         self.account_group.set_visible(not thd)
+        # A Yharnam Together server (not a public one) makes the account at its first sign-in.
+        self.account_group.set_description(
+            tr("На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте "
+               "имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера")
+            if kind == "yt" else self.account_description)
 
     def show_thd_account(self):
         link = getattr(self, "thd_link", None)
@@ -4395,7 +4439,9 @@ class LauncherWindow(Adw.ApplicationWindow):
             self.show_section("online")
             return
         if self.online_row.get_active() and self.own_server_missing():
-            self.alert("Bloodborne", tr("Введите адрес своего сервера или выберите Seamless Hunt"))
+            self.alert("Bloodborne", tr("Введите адрес и ключ сервера Yharnam Together")
+                       if combo_value(self.server_kind_row) == "yt"
+                       else tr("Введите адрес своего сервера или выберите Seamless Hunt"))
             self.show_section("online")
             return
         self.store()

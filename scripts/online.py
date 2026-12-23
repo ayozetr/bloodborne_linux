@@ -41,6 +41,8 @@ import urllib.request
 
 COMMUNITY_SERVER = 'http://play.seamlesshunt.com'
 SHADNET_SERVER = 'play.seamlesshunt.com:31313'
+# Yharnam Together's co-op server link (its server/hosting, tools/yt_server.sh): UDP 31314.
+YT_PORT = 31314
 WEBAPI_SERVER = 'http://play.seamlesshunt.com:31315'
 # The defaults before 2026-10-15 (the launcher replaces them in saved settings).
 OLD_DEFAULTS = {
@@ -124,17 +126,18 @@ def webapi_setting(webapi, server, community):
 
 
 def stored_kind(settings):
-    """The kind of server the settings name: 'public' (shadPS4's server), 'own', 'seamlesshunt' or
-    'thd'; settings from before the choice existed are 'own' when they name another server."""
+    """The kind of server the settings name: 'public' (shadPS4's server), 'own', 'seamlesshunt',
+    'thd' or 'yt' (Yharnam Together's co-op, docs/YT-COOP.md); settings from before the choice
+    existed are 'own' when they name another server."""
     kind = settings.get('online_server_kind')
-    if kind in ('public', 'own', 'seamlesshunt', 'thd'):
+    if kind in ('public', 'own', 'seamlesshunt', 'thd', 'yt'):
         return kind
     server = str(settings.get('online_server') or '').strip()
     return 'own' if server and server not in (SHADNET_SERVER, *OLD_DEFAULTS['online_server']) else 'public'
 
 
 def server_kind(settings):
-    """The kind of server the game uses: 'own', 'seamlesshunt' or 'thd'. shadPS4's public server
+    """The kind of server the game uses: 'own', 'seamlesshunt', 'thd' or 'yt'. shadPS4's public server
     signs this port's builds out since 2026-10-12 (upstream docs/BBSC.md), so settings that chose
     it, or chose nothing yet, get Seamless Hunt."""
     kind = stored_kind(settings)
@@ -153,10 +156,23 @@ def account(settings, kind):
     return '', ''
 
 
+def yt_addresses(settings):
+    """(co-op server link, WebAPI, game server) of a Yharnam Together server (online_yt_server,
+    "host" or "host:port"): its link on YT_PORT by default, its WebAPI and the game's own services
+    on the same host (tools/yt_server.sh prints them; run.sh points the game server there too)."""
+    server = str(settings.get('online_yt_server') or '').strip()
+    host = server.rsplit(':', 1)[0] if server.count(':') == 1 else server
+    if server and ':' not in server:
+        server += f':{YT_PORT}'
+    return server, f'http://{host}:31315' if host else '', f'http://{host}' if host else ''
+
+
 def addresses(settings):
     """(shadNet server, WebAPI, game server) for the launcher's settings. A server without a port
     gets shadNet's 31313; an own server without an address is Seamless Hunt (the launcher does not
     start the game with one)."""
+    if server_kind(settings) == 'yt':
+        return yt_addresses(settings)
     server = str(settings.get('online_server') or '').strip()
     if server_kind(settings) == 'seamlesshunt' or not server:
         return SEAMLESSHUNT_SERVER, SEAMLESSHUNT_WEBAPI, SEAMLESSHUNT_GAME
@@ -178,6 +194,26 @@ def environment(settings):
             'BB_THD_ONLINE_ID': str(settings.get('thd_online_id') or ''),
             'BB_THD_TOKEN': str(settings.get('thd_token') or ''),
         }
+    if server_kind(settings) == 'yt':
+        # Yharnam Together's co-op, its own module (gpu/bbnetyt; run.sh picks it by the backend)
+        # on a server of its own, with the key the players pin. Not BBSC: both patch the bells.
+        server, webapi, community = yt_addresses(settings)
+        env = {
+            'BB_ONLINE': '1',
+            'BB_NET_BACKEND': 'yt',
+            'SHADPS4_BLOODBORNE_SEAMLESS_COOP': '1',
+            'BB_SHADNET_SERVER': server,
+            'BB_SHADNET_WEBAPI': webapi,
+            'BB_COMMUNITY_SERVER': community,
+            'BB_SHADNET_SERVER_KEY': str(settings.get('online_yt_key') or '').strip(),
+            'BB_SHADNET_NPID': str(settings.get('online_npid') or '').strip(),
+            'BB_SHADNET_PASSWORD': settings.get('online_password') or '',
+            'BB_UPNP': '1' if settings.get('online_upnp', True) else '0',
+        }
+        port = int(settings.get('online_p2p_port') or 0)
+        if 0 < port < 65536:
+            env['BB_P2P_PORT'] = str(port)
+        return env
     server, webapi, community = addresses(settings)
     env = {
         'BB_ONLINE': '1',

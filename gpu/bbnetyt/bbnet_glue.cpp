@@ -488,7 +488,7 @@ BBNET_EXPORT uintptr_t bbnet_resolve(const char* scoped_nid) {
 constexpr size_t HookCodeSize = size_t{1} << 20;
 
 BBNET_EXPORT void bbnet_image_ready(uint64_t base, uint64_t size) {
-    // Yharnam Together's co-op: SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 (the launcher sets it); its
+    // Yharnam Together's co-op: SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 (run.sh sets it for BB_NET_BACKEND=yt); its
     // code checks for itself and does nothing without it. Every retail Bloodborne runs the same
     // 1.09 executable (gpu/games/bloodborne.cpp), and each of its sites is byte-checked.
     const Game::Profile* profile = Game::Active();

@@ -8,6 +8,13 @@ the launcher has no translation for it).
 import os
 
 EN = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': "On a Yharnam Together server the account is made at your first sign-in: choose a name and a password. The password is kept on this computer with the launcher's settings",
+    'Адрес сервера Yharnam Together (host или host:port)': 'Yharnam Together server address (host or host:port)',
+    'Введите адрес и ключ сервера Yharnam Together': "Enter the Yharnam Together server's address and key",
+    'Как запустить сервер Yharnam Together': 'How to run a Yharnam Together server',
+    'Ключ сервера (его даёт владелец сервера)': "Server key (the server's owner gives it)",
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': "Yharnam Together co-op: a team of up to five hunters in one shared world on your group's server. Everyone needs game version 1.09 and the same Yharnam Together version",
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': "Yharnam Together seamless co-op: your group's server, with YT players on Windows and Linux",
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Keyboard movement: of two opposite keys, the one pressed last wins',
     'Проекты, на которых он основан': 'Projects it builds on',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -1085,6 +1092,13 @@ EN = {
 }
 
 PT_BR = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': 'Em um servidor Yharnam Together a conta é criada no primeiro login: escolha um nome e uma senha. A senha fica salva neste computador junto com as configurações do launcher',
+    'Адрес сервера Yharnam Together (host или host:port)': 'Endereço do servidor Yharnam Together (host ou host:porta)',
+    'Введите адрес и ключ сервера Yharnam Together': 'Digite o endereço e a chave do servidor Yharnam Together',
+    'Как запустить сервер Yharnam Together': 'Como rodar um servidor Yharnam Together',
+    'Ключ сервера (его даёт владелец сервера)': 'Chave do servidor (o dono do servidor fornece)',
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': 'Co-op do Yharnam Together: uma equipe de até cinco caçadores em um mundo compartilhado no servidor do seu grupo. Todos precisam da versão 1.09 do jogo e da mesma versão do Yharnam Together',
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': 'Co-op contínuo do Yharnam Together: o servidor do seu grupo, com jogadores do YT no Windows e no Linux',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Movimento pelo teclado: de duas teclas opostas, vence a última pressionada',
     'Проекты, на которых он основан': 'Projetos em que se baseia',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -2221,6 +2235,13 @@ PT_BR = {
 
 # Spanish (Spain).
 ES = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': 'En un servidor de Yharnam Together la cuenta se crea la primera vez que inicias sesión: elige un nombre y una contraseña. La contraseña se guarda en este ordenador con los ajustes del launcher',
+    'Адрес сервера Yharnam Together (host или host:port)': 'Dirección del servidor de Yharnam Together (host o host:puerto)',
+    'Введите адрес и ключ сервера Yharnam Together': 'Introduce la dirección y la clave del servidor de Yharnam Together',
+    'Как запустить сервер Yharnam Together': 'Cómo montar un servidor de Yharnam Together',
+    'Ключ сервера (его даёт владелец сервера)': 'Clave del servidor (te la da el dueño del servidor)',
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': 'Co-op de Yharnam Together: un equipo de hasta cinco cazadores en un mundo compartido, en el servidor de tu grupo. Todos necesitan la versión 1.09 del juego y la misma versión de Yharnam Together',
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': 'Co-op sin cortes de Yharnam Together: el servidor de tu grupo, con jugadores de YT en Windows y Linux',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Movimiento con teclado: de dos teclas opuestas, gana la última pulsada',
     'Проекты, на которых он основан': 'Proyectos en los que se basa',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -3270,6 +3291,13 @@ ES = {
 
 # Italian.
 IT = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': "Su un server Yharnam Together l'account viene creato al primo accesso: scegli un nome e una password. La password è salvata su questo computer insieme alle impostazioni del launcher",
+    'Адрес сервера Yharnam Together (host или host:port)': 'Indirizzo del server Yharnam Together (host o host:porta)',
+    'Введите адрес и ключ сервера Yharnam Together': "Inserisci l'indirizzo e la chiave del server Yharnam Together",
+    'Как запустить сервер Yharnam Together': 'Come avviare un server Yharnam Together',
+    'Ключ сервера (его даёт владелец сервера)': 'Chiave del server (la fornisce il proprietario del server)',
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': 'Co-op di Yharnam Together: una squadra fino a cinque cacciatori in un mondo condiviso sul server del tuo gruppo. Tutti hanno bisogno della versione 1.09 del gioco e della stessa versione di Yharnam Together',
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': 'Co-op continua di Yharnam Together: il server del tuo gruppo, con giocatori YT su Windows e Linux',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': "Movimento da tastiera: di due tasti opposti vince l'ultimo premuto",
     'Проекты, на которых он основан': 'Progetti su cui si basa',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -4319,6 +4347,13 @@ IT = {
 
 # French.
 FR = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': 'Sur un serveur Yharnam Together, le compte est créé à la première connexion : choisissez un nom et un mot de passe. Le mot de passe est conservé sur cet ordinateur avec les réglages du lanceur',
+    'Адрес сервера Yharnam Together (host или host:port)': 'Adresse du serveur Yharnam Together (hôte ou hôte:port)',
+    'Введите адрес и ключ сервера Yharnam Together': "Saisissez l'adresse et la clé du serveur Yharnam Together",
+    'Как запустить сервер Yharnam Together': 'Comment lancer un serveur Yharnam Together',
+    'Ключ сервера (его даёт владелец сервера)': 'Clé du serveur (fournie par son propriétaire)',
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': 'Coop Yharnam Together : une équipe de cinq chasseurs au plus dans un monde partagé, sur le serveur de votre groupe. Tous doivent avoir la version 1.09 du jeu et la même version de Yharnam Together',
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': 'Coop continue Yharnam Together : le serveur de votre groupe, avec des joueurs YT sous Windows et Linux',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Déplacement au clavier : de deux touches opposées, la dernière enfoncée l’emporte',
     'Проекты, на которых он основан': "Projets sur lesquels il s'appuie",
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -5368,6 +5403,13 @@ FR = {
 
 # German.
 DE = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': 'Auf einem Yharnam-Together-Server wird das Konto bei der ersten Anmeldung angelegt: Wähle einen Namen und ein Passwort. Das Passwort wird auf diesem Computer mit den Launcher-Einstellungen gespeichert',
+    'Адрес сервера Yharnam Together (host или host:port)': 'Adresse des Yharnam-Together-Servers (Host oder Host:Port)',
+    'Введите адрес и ключ сервера Yharnam Together': 'Gib die Adresse und den Schlüssel des Yharnam-Together-Servers ein',
+    'Как запустить сервер Yharnam Together': 'So startest du einen Yharnam-Together-Server',
+    'Ключ сервера (его даёт владелец сервера)': 'Serverschlüssel (gibt dir der Besitzer des Servers)',
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': 'Yharnam-Together-Koop: ein Team aus bis zu fünf Jägern in einer gemeinsamen Welt auf dem Server deiner Gruppe. Alle brauchen Spielversion 1.09 und dieselbe Yharnam-Together-Version',
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': 'Nahtloser Koop von Yharnam Together: der Server deiner Gruppe, mit YT-Spielern unter Windows und Linux',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': 'Tastaturbewegung: von zwei gegenüberliegenden Tasten gewinnt die zuletzt gedrückte',
     'Проекты, на которых он основан': 'Projekte, auf denen es aufbaut',
     'Сервер для своего кооператива и бесшовный призыв BBSC':
@@ -6417,6 +6459,13 @@ DE = {
 
 # Simplified Chinese.
 ZH_CN = {
+    'На сервере Yharnam Together учётная запись создаётся при первом входе: придумайте имя и пароль. Пароль хранится на этом компьютере вместе с настройками лаунчера': '在 Yharnam Together 服务器上，账号会在你首次登录时创建：请设定名称和密码。密码与启动器设置一起保存在这台电脑上',
+    'Адрес сервера Yharnam Together (host или host:port)': 'Yharnam Together 服务器地址（主机或主机:端口）',
+    'Введите адрес и ключ сервера Yharnam Together': '请输入 Yharnam Together 服务器的地址和密钥',
+    'Как запустить сервер Yharnam Together': '如何运行 Yharnam Together 服务器',
+    'Ключ сервера (его даёт владелец сервера)': '服务器密钥（由服务器所有者提供）',
+    'Кооператив Yharnam Together: команда до пяти охотников в общем мире на сервере вашей группы. Всем нужны версия игры 1.09 и та же версия Yharnam Together': 'Yharnam Together 联机合作：最多五名猎人在你们小组服务器上的同一个共享世界中。所有人都需要游戏版本 1.09 和相同版本的 Yharnam Together',
+    'Бесшовный кооператив Yharnam Together: сервер вашей группы, с игроками YT на Windows и Linux': 'Yharnam Together 无缝联机：你们小组的服务器，可与 Windows 和 Linux 上的 YT 玩家一起游玩',
     'Движение с клавиатуры: из двух противоположных клавиш побеждает нажатая последней': '键盘移动：两个相反方向键同时按下时，以最后按下的为准',
     'Проекты, на которых он основан': '所基于的项目',
     'Сервер для своего кооператива и бесшовный призыв BBSC':

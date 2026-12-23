@@ -115,8 +115,8 @@ libbbnetyt.so  (gpu/bbnetyt/, loaded instead of libbbnet20.so)
     it, at most twice a second) and hands it to `bbcoop_portrait_model`. The module keeps it in
     `user/portraits/` and sends it to the party. Checked: the hunter's 128x128 portrait made and
     kept on the first entry into the world.
-  - Nothing of it runs without the co-op (`SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, read once by the
-    texture cache too).
+  - Nothing of it runs without the co-op (`BB_NET_BACKEND=yt` with
+    `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, read once by the texture cache too).
   - The party HUD: YT's `scripts/hud_patch.py` (vendored with its icons) patches the HUD movie
     the layers would show (`menu/fe.gfx`, the game's or a HUD mod's) with the party list in the
     game's own tags, its icons, the members' face slots, the party prompt and the YOU ARE DOWN
@@ -249,20 +249,34 @@ tools/yt_server.sh stop
   `bbport-yt-shadnet`; deleting the volume makes a new key, which every player must take again.
 - After a YT update: `tools/yt_server.sh build` again (a new tag, a new image).
 
-## Running it (developers, for now)
+## Running it
+
+**From the launcher:** Multiplayer → Online → shadNet server → **Yharnam Together** (offered when
+the build has `libbbnetyt.so`), the server's address (`host`, or `host:port` when it is not
+31314) and the key its host gave (`tools/yt_server.sh start` prints both), then an online ID and a
+password: the server makes the account at the first sign-in. The connection test is shadNet's and
+is off for it; BBSC's settings hide, since the two co-ops patch the same bells.
+`scripts/online.py` (`environment`, kind `yt`) turns that into the variables below.
+
+**By hand:**
 
 ```sh
-BB_GPU_LOG=info BB_ONLINE=1 SHADPS4_BLOODBORNE_SEAMLESS_COOP=1 \
+BB_GPU_LOG=info BB_ONLINE=1 BB_NET_BACKEND=yt \
 BB_SHADNET_SERVER=<host>:31314 BB_SHADNET_SERVER_KEY=<key> \
 BB_SHADNET_NPID=<id> BB_SHADNET_PASSWORD=<secret> \
 bash run.sh
 ```
 
+- `BB_NET_BACKEND=yt` is what chooses this co-op: `run.sh` then sets
+  `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1` (YT's code runs only with it) and drops BBSC.
+  `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1` alone is the shadNet module's WebAPI summons on an own
+  server (the launcher's own server with seamless summons): it loads none of YT's module, event
+  files, party HUD or screens.
 - With the co-op on, `run.sh` loads `libbbnetyt.so` (from source `out/gpu/`, packaged `bin/gpu/`),
   or the one beside the `libbbnet20.so` a package hands over in `BB_NET_MODULE` (the AppImage's
   `share/bbport/net/`, the Linux folder's `online/`). `BB_NET_MODULE` naming another file wins.
 - `<host>:31314` is the server's link (UDP); the WebAPI defaults to `http://<host>:31315`.
-- With `SHADPS4_BLOODBORNE_SEAMLESS_COOP=1`, `run.sh` points the game's own server (`ss.info`,
+- With the co-op on, `run.sh` points the game's own server (`ss.info`,
   its services, on 20443) at the same host (`BB_COMMUNITY_SERVER`, `scripts/online.py`): YT's
   server answers it too.
 - The id and secret are the player's own on that server, made the first time it signs in (YT's
@@ -301,8 +315,9 @@ Next:
    patchers (with YT's licence and VENDOR.txt) go into the AppImage (`packaging/appimage-sharun.sh`, the release's;
    `appimage.sh` and `default.nix`, the Nix one) and the Linux folder (`online/`), when the build
    made the module. Not built nor run here yet.
-3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's
-   tunnel) that starts `tools/yt_server.sh`'s server for the host. YT's tunnel is its launcher's
+3. **Launcher.** Done: the server, its key and the account on the Online page (above). Left: a
+   button that starts `tools/yt_server.sh`'s server for the host, the worlds list and YT's
+   tunnel. YT's tunnel is its launcher's
    (`bbport/launcher/bbport_tunnel.py`, not vendored): take it from 1.5.0.5.6 or later, which carries
    the game's large link packets in pieces (a third hunter's armour went missing without) and sends
    no empty datagrams.

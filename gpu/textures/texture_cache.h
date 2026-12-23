@@ -306,7 +306,7 @@ private:
     /// render target, read back for this player's party portrait (its bbcoop_portrait_model) at
     /// most twice a second. Nothing without the co-op.
     void NotePortraitTexture(Image& image);
-    /// The co-op is on (SHADPS4_BLOODBORNE_SEAMLESS_COOP=1), read once.
+    /// Yharnam Together's co-op is on (BB_NET_BACKEND=yt, SHADPS4_BLOODBORNE_SEAMLESS_COOP=1), read once.
     static bool CoopPortraits();
     /// The party HUD's face slots (its hud_patch.py's placeholders, one colour each): the
     /// member's picture uploaded in their place, round, at the size the screen shows it; true

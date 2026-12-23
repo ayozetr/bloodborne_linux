@@ -353,9 +353,12 @@ bool Toggle(const char* label, std::atomic<bool>& value, const char* text) {
 } // namespace
 
 bool Enabled() {
+    // YT's co-op, not the shadNet module's WebAPI summons, which set the same variable on an own
+    // server (scripts/online.py): run.sh sets it for BB_NET_BACKEND=yt.
     static const bool on = [] {
         const char* coop = std::getenv("SHADPS4_BLOODBORNE_SEAMLESS_COOP");
-        return coop && coop[0] == '1';
+        const char* backend = std::getenv("BB_NET_BACKEND");
+        return coop && coop[0] == '1' && backend && std::string_view(backend) == "yt";
     }();
     return on;
 }

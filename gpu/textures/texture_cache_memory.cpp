@@ -448,9 +448,12 @@ void TextureCache::GarbageCollectSamplers() {
 }
 
 bool TextureCache::CoopPortraits() {
+    // Yharnam Together's co-op (as BbYtOverlay::Enabled): not the shadNet module's WebAPI summons,
+    // which set the same variable without BB_NET_BACKEND=yt.
     static const bool on = [] {
         const char* coop = std::getenv("SHADPS4_BLOODBORNE_SEAMLESS_COOP");
-        return coop && std::strcmp(coop, "1") == 0;
+        const char* backend = std::getenv("BB_NET_BACKEND");
+        return coop && std::strcmp(coop, "1") == 0 && backend && std::strcmp(backend, "yt") == 0;
     }();
     return on;
 }

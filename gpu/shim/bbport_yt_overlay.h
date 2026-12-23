@@ -3,7 +3,7 @@
 // bbport: Yharnam Together's co-op screens in this port's overlay (bbport_yt_overlay.cpp,
 // docs/YT-COOP.md): the team screen, the team loading screen, the party list, the compass, the
 // pings, the cutscene vote, invasions, the free camera and the team's travel question. Nothing
-// here runs unless the co-op is on (SHADPS4_BLOODBORNE_SEAMLESS_COOP=1, the launcher's co-op).
+// here runs unless the co-op is on (BB_NET_BACKEND=yt with SHADPS4_BLOODBORNE_SEAMLESS_COOP=1, run.sh).
 // Called by BbOverlay with its ImGui lock held.
 #pragma once
 

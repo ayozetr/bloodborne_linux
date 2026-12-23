@@ -136,7 +136,7 @@ What players and the launchers set. The menu, bbport.ini and the launcher write 
 | `BB_MOUSE_AUTO_ROTATE` | =1: the game's camera auto rotation also with the mouse |
 | `BB_MOUSE_DEADZONE` | =N (default 16 of 127): mouse look dead zone |
 | `BB_NATIVE_MOUSE` | =0: mouse look through the right stick instead of the camera hook |
-| `BB_NET_BACKEND` | =thd: The Hunter's Dream online pool (the launcher's online pool) |
+| `BB_NET_BACKEND` | =thd: The Hunter's Dream online pool; =yt: Yharnam Together's co-op (its own module, docs/YT-COOP.md) |
 | `BB_OBJECT_MOTION` | =0 / 1: motion vectors of moving objects (the menu's) |
 | `BB_ONLINE` | =1: online play (the launcher's) |
 | `BB_P2P_PORT` | =N: the UDP port for P2P online traffic (default 3658, 0: any) |

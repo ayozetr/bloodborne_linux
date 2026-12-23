@@ -132,6 +132,26 @@ class ServerChoiceTests(unittest.TestCase):
                                'BB_COMMUNITY_SERVER': 'https://thehuntersdream.com',
                                'BB_THD_ONLINE_ID': 'Hunter', 'BB_THD_TOKEN': 'token'})
 
+    def test_yharnam_together_on_its_group_s_server(self):
+        settings = {'online_server_kind': 'yt', 'online_yt_server': '100.64.0.7',
+                    'online_yt_key': ' key ', 'online_npid': ' Hunter ', 'online_password': 'pw',
+                    'online_server': 'other:31313', 'bbsc': True, 'online_seamless': False,
+                    'online_upnp': False, 'online_p2p_port': 3700}
+        self.assertEqual(online.server_kind(settings), 'yt')
+        self.assertEqual(online.environment(settings), {
+            'BB_ONLINE': '1', 'BB_NET_BACKEND': 'yt', 'SHADPS4_BLOODBORNE_SEAMLESS_COOP': '1',
+            'BB_SHADNET_SERVER': '100.64.0.7:31314', 'BB_SHADNET_WEBAPI': 'http://100.64.0.7:31315',
+            'BB_COMMUNITY_SERVER': 'http://100.64.0.7', 'BB_SHADNET_SERVER_KEY': 'key',
+            'BB_SHADNET_NPID': 'Hunter', 'BB_SHADNET_PASSWORD': 'pw', 'BB_UPNP': '0',
+            'BB_P2P_PORT': '3700'})  # no BBSC: both patch the bells
+        # Its own port kept; the own server's field is not its.
+        self.assertEqual(online.addresses({'online_server_kind': 'yt', 'online_yt_server': 'h:4000'}),
+                         ('h:4000', 'http://h:31315', 'http://h'))
+        # The shadNet module's WebAPI summons set the co-op variable, never the YT backend.
+        own = online.environment({'online_server_kind': 'own', 'online_server': 'h',
+                                  'online_seamless': True})
+        self.assertNotIn('BB_NET_BACKEND', own)
+
     def test_shadps4_s_old_default_server_is_not_an_own_server(self):
         self.assertEqual(online.server_kind({'online_server': 'srv.shadps4.net:31313'}), 'seamlesshunt')
 
