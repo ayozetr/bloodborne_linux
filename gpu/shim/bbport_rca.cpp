@@ -149,6 +149,16 @@ void Report(const rca_event& ev) {
                     ev.data.unlock_rejected.reason == RCA_UNLOCK_REJECTED_UNKNOWN_ACHIEVEMENT ? "unknown to the platform"
                                                                                               : "see the lines above");
         break;
+    case RCA_EVENT_MEDAL_EARNED: {
+        // SDK 1.1: after the unlock that earned or raised the game's completion medal.
+        const auto tier = ev.data.medal_earned.tier;
+        std::printf("Achievements: completion medal now %s\n",
+                    tier == RCA_MEDAL_PLATINUM ? "platinum (every achievement in hardcore)"
+                    : tier == RCA_MEDAL_GOLD   ? "gold (the progression achievements in hardcore)"
+                    : tier == RCA_MEDAL_SILVER ? "silver (the progression achievements)"
+                                               : "of a tier this version does not know");
+        break;
+    }
     case RCA_EVENT_SIGNED_OUT:
         std::printf("Achievements: the account's link was revoked on the website; link it again in the launcher\n");
         break;

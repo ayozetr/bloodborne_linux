@@ -73,10 +73,11 @@ The game's log (see [Getting a log](logs.md)) shows lines starting with `Achieve
 | `no session: confirm the account's email …` | Confirm your email on the website. |
 | `the account's link was revoked on the website …` | Link again in the launcher. |
 | `BOSS_GASCOIGNE unlocked (hardcore)` | An achievement recorded. `already earned` means you had it. |
+| `completion medal now gold (...)` | That unlock earned or raised your medal for the game: silver, gold or platinum. |
 
 ## For developers
 
-The SDK is `librecompachievements` (MIT OR Apache-2.0), a submodule in
+The SDK is `librecompachievements` 1.1.0 (MIT OR Apache-2.0), a submodule in
 `gpu/third_party/librecompachievements`, linked statically into the GPU library.
 
 - `gpu/rca/achievement_map.h`: which trophy earns which achievement (checked by
