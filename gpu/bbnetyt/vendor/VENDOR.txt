@@ -1,6 +1,6 @@
 Yharnam Together co-op sources, copied by tools/yt_vendor.py (docs/YT-COOP.md).
-tag: v1.5.0.5.4
-commit: acdf60a99455792ef3928851a48eb0fb1607a011
+tag: v1.5.0.5.6
+commit: 3c1d03be5a06adac6433c4e9bcdb01999b3f6ae6
 remote: https://github.com/Rijaak/BBSC---Linux-and-Steamdeck.git
 
 LICENSE

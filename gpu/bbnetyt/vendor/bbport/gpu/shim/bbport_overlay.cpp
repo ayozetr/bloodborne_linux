@@ -289,6 +289,10 @@ ImGuiKey KeyFromSdl(SDL_Keycode key) {
     case SDLK_RALT: return ImGuiKey_RightAlt;
     case SDLK_Q: return ImGuiKey_Q;
     case SDLK_E: return ImGuiKey_E;
+    // Packer.Man 2026-12-17 (keyboard and mouse): "L" listed nothing. The worlds pages' own keys were
+    // never passed on: L (list my world) and R (refresh; reset on Choose a World).
+    case SDLK_L: return ImGuiKey_L;
+    case SDLK_R: return ImGuiKey_R;
     // The map screen's keys (moving the picture, the player, closing it, floors).
     case SDLK_W: return ImGuiKey_W;
     case SDLK_A: return ImGuiKey_A;
@@ -4476,8 +4480,12 @@ void DrawHosts(ImDrawList* draw, ImVec2 win, ImVec2 size) {
     ImGui::PopFont();
     ImGui::PushFont(MenuArt::Font(), 20.0f);
     // Under the title: what the keeper says (joining, or why it could not), else what the list is.
-    const bool trouble = !state.status.empty() && !state.busy;
-    const std::string about = !state.status.empty() ? state.status
+    // An ask the launcher never answered (it answers within a second): said, not left looking idle.
+    const bool silent = state.seq < Board::asked && ImGui::GetTime() - Board::asked_at >= 20.0;
+    const bool trouble = silent || (!state.status.empty() && !state.busy);
+    const std::string about = silent ? T("The launcher is not answering. Close the game and press PLAY in the launcher again.",
+                                         "Лаунчер не отвечает. Закройте игру и снова нажмите PLAY в лаунчере.")
+                              : !state.status.empty() ? state.status
                               : !Board::worlds_error.empty() ? Board::worlds_error
                               : std::string(T("Worlds their hosts chose to list. Each runs on its host's own PC.",
                                               "Миры, которые хосты решили показать. Каждый работает на ПК своего хоста."));

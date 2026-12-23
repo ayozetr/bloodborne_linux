@@ -167,7 +167,7 @@ others run. That is why the vendor copy must follow YT's releases.
 1. Get the release's sources at its tag (the Linux repository follows the Windows one and has the
    same co-op code):
    ```sh
-   git clone --depth 1 --branch v1.5.0.5.4 https://github.com/Rijaak/BBSC---Linux-and-Steamdeck.git /tmp/yt
+   git clone --depth 1 --branch v1.5.0.5.6 https://github.com/Rijaak/BBSC---Linux-and-Steamdeck.git /tmp/yt
    ```
    Only read it: nothing from it is built or run outside this module.
 2. Copy it in: `python3 -I tools/yt_vendor.py /tmp/yt`. The script takes the sources YT's own port
@@ -302,7 +302,10 @@ Next:
    `appimage.sh` and `default.nix`, the Nix one) and the Linux folder (`online/`), when the build
    made the module. Not built nor run here yet.
 3. **Launcher.** A co-op page (the host's address, the server key, the worlds list and YT's
-   tunnel) that starts `tools/yt_server.sh`'s server for the host.
+   tunnel) that starts `tools/yt_server.sh`'s server for the host. YT's tunnel is its launcher's
+   (`bbport/launcher/bbport_tunnel.py`, not vendored): take it from 1.5.0.5.6 or later, which carries
+   the game's large link packets in pieces (a third hunter's armour went missing without) and sends
+   no empty datagrams.
 4. **Checks against this port's own patches**: this port's own free camera (Game effects,
    Cross + L3) beside YT's, the L3 run-jump, the game menu's hooks, the frame
    rate hooks, the kit restore (`gpu/games/bloodborne_kit_restore.cpp`, which undoes BBSC's kit),
