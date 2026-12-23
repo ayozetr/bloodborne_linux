@@ -1,5 +1,6 @@
 # Every push to main and every pull request: the Python tests, the build, and the C and C++ tests,
-# in the plain Arch Linux image the releases are built in (packaging/appimage-arch.Dockerfile).
+# in the plain Arch Linux image the releases are built in (packaging/appimage-arch.Dockerfile);
+# and the Nix files evaluated (the package, the build and launcher shells).
 # Pull requests from forks run here with a read-only token and no secrets.
 name: Tests
 
@@ -49,3 +50,25 @@ jobs:
       - name: Build log
         if: failure()
         run: tail -n 200 out/gpu-build.log 2>/dev/null || true
+
+  # The Nix package and shells, evaluated against a stable nixpkgs: their syntax, every attribute
+  # and package name they use, and the derivations they make (nix-instantiate builds nothing and
+  # needs no game build). The package's install steps run only in a real build (appimage.sh).
+  nix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          nix_path: nixpkgs=channel:nixos-26.11
+
+      - name: Parse
+        run: nix-instantiate --parse packaging/default.nix shell.nix launcher/shell.nix > /dev/null
+
+      - name: Evaluate
+        run: |
+          nix-instantiate packaging
+          nix-instantiate shell.nix
+          nix-instantiate launcher/shell.nix

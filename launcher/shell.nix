@@ -2,7 +2,7 @@
 { pkgs ? import <nixpkgs> {} }:
 pkgs.mkShell {
   packages = with pkgs; [
-    (python3.withPackages (ps: [ ps.pygobject3 ]))
+    (python3.withPackages (ps: [ ps.pygobject3 ps.pillow ]))
     gtk4 libadwaita gobject-introspection
   ];
   # The same data directories packaging/default.nix gives the packaged launcher: icons for hosts
