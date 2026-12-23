@@ -238,7 +238,8 @@ constexpr Redirect Redirects[] = {
     {0x2277892, 0x4929b80, LIVE(dt)},
     {0x2313dad, 0x4929e70, LIVE(dt)},  // a simulation step: 1/60 in the game's 60 Hz mode,
     {0x2313db7, 0x4929e74, LIVE(dt)},  // 1/30 otherwise
-    {0x2315d71, 0x4929e74, LIVE(dt)},
+    {0x2313d8d, 0x4929e70, LIVE(dt)},  // the wind's gusts (0x2313870), the same two: its 1/60,
+    {0x2315d71, 0x4929e74, LIVE(dt)},  // its 1/30 (the 60 Hz one found by Jgamrot/yharnam-pc)
     // Body parts the physics moves (0x1515ec0, each part every frame): their timers advanced by the
     // step they are given (0x180df90 at +0xf0, 0x1811650 at +0xd0), 1/30 s; not in the patches.
     {0x1515fab, 0x4926364, LIVE(dt)},
