@@ -1,0 +1,21 @@
+# Dependabot: a pull request when a GitHub Action or a submodule has a newer version.
+# Submodules are pinned on purpose (FSR, imgui, LibAtrac9, RecompAchievements): their pull
+# requests are a heads-up, reviewed by hand before merging, never merged as they come.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 4
+    commit-message:
+      prefix: "Submodules"
