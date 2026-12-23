@@ -1,8 +1,13 @@
 from paths import ROOT  # noqa: F401  (puts scripts/ on the path)
+import contextlib
+import io
+import shutil
 import struct
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import bbsc_kit_texts as kit
 import fromsoft_files as fs
@@ -76,6 +81,35 @@ class KitTextTests(unittest.TestCase):
             out.parent.mkdir()
             kit.write_layer(game, out)
             self.assertTrue((out / 'dvdroot_ps4/msg/engus/item.msgbnd.dcx').is_file())
+
+    def test_layer_made_again_when_its_folder_is_gone(self):
+        # #72: the folder moved out, its stamp left beside it: the printed path was of no folder.
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp) / 'game'
+            folder = game / 'dvdroot_ps4' / 'msg' / 'engus'
+            folder.mkdir(parents=True)
+            (folder / 'item.msgbnd.dcx').write_bytes(item_archive({}, {}, {}))
+            out = Path(temp) / 'out' / 'bbsc-kit'
+            out.parent.mkdir()
+            texts = out / 'dvdroot_ps4/msg/engus/item.msgbnd.dcx'
+
+            def run():
+                printed = io.StringIO()
+                argv = ['bbsc_kit_texts.py', str(game), '--out', str(out), '--bbsc', '0']
+                with mock.patch.object(sys, 'argv', argv), contextlib.redirect_stdout(printed), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    kit.main()
+                return printed.getvalue().strip()
+
+            self.assertEqual(run(), str(out))
+            self.assertTrue(texts.is_file())
+            self.assertTrue(out.with_name('bbsc-kit.source').is_file())
+            before = texts.stat().st_mtime_ns
+            self.assertEqual(run(), str(out))            # reused while it is there
+            self.assertEqual(texts.stat().st_mtime_ns, before)
+            shutil.rmtree(out)                           # moved out, the stamp left
+            self.assertEqual(run(), str(out))
+            self.assertTrue(texts.is_file())             # made again
 
 
 if __name__ == '__main__':

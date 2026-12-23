@@ -165,10 +165,12 @@ def main():
         stamp.unlink(missing_ok=True)
         print('')
         return
-    # Made once per game folder.
+    # Made once per game folder. Its stamp alone is not enough: with the layer's folder moved or
+    # deleted and the stamp left, the path printed was of no folder and mods.py stopped the game
+    # from starting (#72). Made again then.
     key = layer_key(a.game)
     try:
-        reuse = stamp.read_text() == key
+        reuse = stamp.read_text() == key and any(a.out.glob('dvdroot_ps4/msg/*/item.msgbnd.dcx'))
     except OSError:
         reuse = False
     if not reuse:
